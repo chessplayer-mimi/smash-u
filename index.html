@@ -1042,8 +1042,7 @@
           snapshot.forEach(child => { list.push({ id: child.key, text: String(child.val()) }); });
           comments[index] = list;
           // 遊戲中新出現的留言優先飄過
-          if (loaded) list.filter(comment => !known.has(comment.id)).forEach(comment => fresh.push({ question: index, id: comment.id, text: comment.text }));
-          if (!loaded && ++loadedQuestions === questions.length) waiting = [];
+          if (loaded && index === currentQuestionIndex) list.filter(comment => !known.has(comment.id)).forEach(comment => fresh.push({ question: index, id: comment.id, text: comment.text }));
           loaded = true;
           if (index === currentQuestionIndex && !$("game").hidden) renderComments();
         }, () => {
@@ -1058,32 +1057,30 @@
     let fresh = [];       // 剛送出的留言，插隊先飄
     let waiting = [];     // 這一輪還沒飄過的留言
     let laneFreeAt = [];
-    let loadedQuestions = 0;
     const openedAt = Date.now();
     let mineText = null;
-    // 每一輪都會把所有題目的留言各飄一次，全部飄完才重新洗牌
+    // 只飄目前這一題的留言。每一輪每則各飄一次，全部飄完才重新洗牌
     function nextBullet() {
       if (fresh.length) return fresh.shift();
       if (!waiting.length) {
-        waiting = Object.entries(comments).flatMap(([question, list]) =>
-          list.map(comment => ({ question: Number(question), id: comment.id, text: comment.text }))).filter(item => item.text.trim());
-        // 讀不到網友留言，或留言還很少時，用劇情角色的留言補足
-        if (waiting.length < 12) {
-          classmateComments.forEach((text, i) => waiting.push({ question: i, id: "classmate", text }));
-        }
+        waiting = (comments[currentQuestionIndex] || [])
+          .filter(comment => comment.text.trim())
+          .map(comment => ({ question: currentQuestionIndex, id: comment.id, text: comment.text }));
+        // 這一題沒有網友留言，或讀不到時，用劇情角色的留言
+        if (!waiting.length) waiting = [{ question: currentQuestionIndex, id: "classmate", text: classmateComments[currentQuestionIndex] }];
         for (let i = waiting.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [waiting[i], waiting[j]] = [waiting[j], waiting[i]];
         }
       }
-      // 這一題的留言先飄，飄完才輪到其他題
-      const here = $("game").hidden ? -1 : waiting.findIndex(item => item.question === currentQuestionIndex);
-      return here < 0 ? waiting.shift() : waiting.splice(here, 1)[0];
+      // 留言很少時，同一則還在畫面上就先不重複
+      const flying = new Set([...$("barrage").children].map(bullet => bullet.item.id));
+      return flying.has(waiting[0].id) ? null : waiting.shift();
     }
     function launchBullet() {
-      // 等留言讀完再開始，連不上時最多等六秒
-      if (loadedQuestions < questions.length && !commentsBlocked && Date.now() - openedAt < 6000) return;
-      if (!barrageOn || document.hidden || horror || !$("blackout").hidden) return;
+      if ($("game").hidden || !barrageOn || document.hidden || horror || !$("blackout").hidden) return;
+      // 等這一題的留言讀完再開始，連不上時最多等六秒
+      if (!comments[currentQuestionIndex] && !commentsBlocked && Date.now() - openedAt < 6000) return;
       const layer = $("barrage");
       const lanes = Math.max(1, Math.floor(layer.clientHeight / 40));
       const now = Date.now();
@@ -1091,6 +1088,7 @@
       if (!open.length) return;
       const lane = open[Math.floor(Math.random() * open.length)];
       const item = nextBullet();
+      if (!item) return;
       const text = item.text;
       const bullet = document.createElement("span");
       bullet.className = "bullet";
@@ -1194,6 +1192,8 @@
       releasePicked();
       $("barrage").innerHTML = "";
       laneFreeAt = [];
+      waiting = [];
+      fresh = [];
     }
     function toggleBarrage() {
       barrageOn = !barrageOn;
@@ -1320,6 +1320,7 @@
       $("progressBar").style.width = (currentQuestionIndex + 1) / questions.length * 100 + "%";
       save.current = snapshotRun();
       writeSave();
+      clearBarrage();
       listenAll();
       startTwist(twists[currentQuestionIndex]);
     }
