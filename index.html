@@ -71,7 +71,7 @@
     .bullet.still { left: 16px; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; }
 
     .picked-panel { position: absolute; z-index: 6; width: max-content; max-width: min(320px, calc(100vw - 24px)); padding: 10px 12px 4px; background: var(--chalk); color: var(--ink); border-radius: 12px; box-shadow: 0 6px 0 rgba(0, 0, 0, .35); text-align: left; animation: pop .25s ease-out; }
-    .board .picked-panel p, .picked-panel p { margin: 0; font-size: 16px; line-height: 1.5; max-height: 6em; overflow-y: auto; overflow-wrap: anywhere; text-wrap: wrap; }
+    .board .picked-panel p, .story .picked-panel p { margin: 0; font-size: 16px; line-height: 1.5; max-height: 6em; overflow-y: auto; overflow-wrap: anywhere; text-wrap: wrap; }
 
     /* 封面 */
     .cover, .ending {
@@ -206,7 +206,10 @@
     .menu + .menu { margin-top: 18px; }
     .desk .toggle { border-color: var(--ink); font-size: 16px; font-weight: 700; }
     .story { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 620px; margin: auto; padding: 24px 20px 40px; text-align: center; }
-    .story .barrage { visibility: hidden; }
+    #storyAlien { align-self: stretch; }
+    .story .comment-form { width: 100%; max-width: 420px; margin-top: 30px; }
+    .story .talk-reply { margin-top: 14px; font-size: 17px; font-weight: 700; color: var(--yellow); }
+    .talk-reply:empty { display: none; }
     .story .alien-btn { width: min(40vw, 24vh, 190px); }
     .story h2 { margin-top: 22px; font-size: clamp(34px, 9vw, 52px); outline: none; }
     .story p { margin: 18px 0 0; font-size: 18px; line-height: 1.8; white-space: pre-line; text-wrap: balance; }
@@ -352,6 +355,11 @@
     <h2 id="storyTitle" tabindex="-1"></h2>
     <p id="storyText" aria-live="polite"></p>
     <div class="menu" id="storyChoices"></div>
+    <div class="comment-form" id="storyForm">
+      <input type="text" id="storyInput" maxlength="100" placeholder="想跟他說什麼？最多 100 字" aria-label="留言給外星同學" onkeydown="sendOnEnter(event)">
+      <button class="btn btn-small" type="button" onclick="addComment()">送出</button>
+    </div>
+    <p class="talk-reply" id="talkReply" aria-live="polite"></p>
   </main>
 
   <main class="container" id="game" hidden>
@@ -387,7 +395,7 @@
       <p class="best-label" id="bestLabel"></p>
       <div id="commentList"></div>
       <div class="comment-form">
-        <input type="text" id="commentInput" maxlength="100" placeholder="輸入留言，最多 100 字" aria-label="輸入留言">
+        <input type="text" id="commentInput" maxlength="100" placeholder="輸入留言，最多 100 字" aria-label="輸入留言" onkeydown="sendOnEnter(event)">
         <button class="btn btn-small" type="button" onclick="addComment()">送出</button>
       </div>
     </section>
@@ -625,18 +633,19 @@
       47: { dark: "放學了。但是教室的門，從外面鎖上了。" },
       55: { dark: "謝謝你的負面情緒。我們到了。", face: true }
     };
+    // room 是劇情留言在 Firebase comments 底下的編號，從 80 開始，不會跟題目重疊。上線後不要更動
     // 章節劇情，at 是出現在哪一題之前，不要跟恐怖橋段同一題。kind 為 true 的選項會讓他把你當朋友
     const stories = [
-      { at: 0, title: "第一章　早自習", text: "老師說：「這位是新同學，他家住得比較遠。」\n他有兩根天線。全班只有你注意到。\n然後，他坐到了你旁邊。" },
-      { at: 11, title: "第二章　午休", text: "他把一本筆記推到你桌上。\n「看你可憐，借你。不用還，我背起來了。」\n筆記的最後一頁，畫著你們兩個的座位。", choices: [
+      { at: 0, room: 80, title: "第一章　早自習", text: "老師說：「這位是新同學，他家住得比較遠。」\n他有兩根天線。全班只有你注意到。\n然後，他坐到了你旁邊。" },
+      { at: 11, room: 81, title: "第二章　午休", text: "他把一本筆記推到你桌上。\n「看你可憐，借你。不用還，我背起來了。」\n筆記的最後一頁，畫著你們兩個的座位。", choices: [
         { label: "收下，跟他說謝謝", kind: true, reply: "他愣了三秒，天線打結了。\n「謝謝」這個詞，他的字典裡查不到。" },
         { label: "推回去，叫他拿遠一點", kind: false, reply: "「喔。」\n他把最後一頁撕下來，摺得很小，收進口袋。" }
       ] },
-      { at: 23, title: "第三章　放學後", text: "你在頂樓看到他一個人對著天空講話。\n「報告長官，負面情緒收集順利。」\n「⋯⋯沒有，今天也沒有人找我吃飯。」", choices: [
+      { at: 23, room: 82, title: "第三章　放學後", text: "你在頂樓看到他一個人對著天空講話。\n「報告長官，負面情緒收集順利。」\n「⋯⋯沒有，今天也沒有人找我吃飯。」", choices: [
         { label: "走過去，分他一半便當", kind: true, reply: "「你們的食物好鹹。」\n他一邊說，一邊把整顆滷蛋吃完了。" },
         { label: "躲在門後，偷偷錄影", kind: false, reply: "影片裡沒有他。\n只有一個空的頂樓，和一句：「我看到你了。」" }
       ] },
-      { at: 37, title: "第四章　侵略前夜", text: "他的抽屜掉出一張《地球侵略計畫書》。\n最後一行被立可白塗掉了。\n你對著光看，上面寫：「可不可以不要走」。", choices: [
+      { at: 37, room: 83, title: "第四章　侵略前夜", text: "他的抽屜掉出一張《地球侵略計畫書》。\n最後一行被立可白塗掉了。\n你對著光看，上面寫：「可不可以不要走」。", choices: [
         { label: "放回抽屜，假裝沒看到", kind: true, reply: "隔天，你的桌上多了一顆滷蛋。\n附了一張紙條：「我什麼都不知道。」" },
         { label: "拿去交給老師", kind: false, reply: "老師看完，慢慢把門關上。\n「你還有給別人看過嗎？」\n老師頭上，也有兩根天線。" }
       ] }
@@ -652,11 +661,13 @@
       netizen: "「上次那十萬則留言，我每一則都看完了。」",
       fallen: "「上次地球被我們拿下了。你看，今天還是要上課。」",
       delayed: "「我留級了，因為你上次不夠生氣。」",
+      chatty: "「你上次講太多話，翻譯機到現在還在修。」",
       cry: "「上次我哭的事，你沒有跟別人說吧？」"
     };
     function reunion() {
       const last = save.last ? lastEndingLines[save.last] + "\n" : "";
       if (save.found.length === endings.length) return {
+        room: 85,
         title: "又見面了",
         text: last + "「每一個結局你都看過了。」\n「那這次，你是來做什麼的？」",
         choices: [
@@ -667,6 +678,7 @@
       };
       // 第三次以後，兩種重逢輪流出現
       if (save.plays > 2 && save.plays % 2) return {
+        room: 85,
         title: `第 ${save.plays} 次見面`,
         text: last + "「我本來在觀察地球人。」\n「但你一直回來，現在我不確定是誰在觀察誰了。」",
         choices: [
@@ -676,6 +688,7 @@
         ]
       };
       return {
+        room: 85,
         title: "又見面了",
         text: last + "「你是不是為了解結局，\n才再次跟我見面的？」",
         choices: [
@@ -689,7 +702,7 @@
     // 題目之間的閒聊，不影響結局。at 不要跟章節劇情、恐怖橋段同一題
     // again 是解過結局的玩家會看到的版本
     const chats = [
-      { at: 7, title: "他轉過來了", text: "他盯著你的臉看了很久。\n「你剛剛是真的生氣，還是禮貌性生氣？」", choices: [
+      { at: 7, room: 90, title: "他轉過來了", text: "他盯著你的臉看了很久。\n「你剛剛是真的生氣，還是禮貌性生氣？」", choices: [
         { label: "真的生氣", reply: "「太好了，真的比較值錢。」\n他小心地把空氣裝進夾鏈袋。" },
         { label: "禮貌性生氣", reply: "「原來地球人生氣還要顧慮別人。」\n「你們真的很累。」" },
         { label: "我沒有在生氣", reply: "「你的筆斷了。」" }
@@ -698,7 +711,7 @@
         { label: "在等結局", reply: "「那我講慢一點。」\n他真的開始一個字、一個字地講。" },
         { label: "我在等你換台詞", reply: "「這句就是新的。」\n「不客氣。」" }
       ] } },
-      { at: 17, title: "他算了一下", text: "他在你的考卷旁邊寫了一整排算式。\n「照你現在的速度，三百年後會追上我。」", choices: [
+      { at: 17, room: 91, title: "他算了一下", text: "他在你的考卷旁邊寫了一整排算式。\n「照你現在的速度，三百年後會追上我。」", choices: [
         { label: "那我三百年後再來", reply: "「好，我會幫你留位子。」\n他是認真的。他們可以活八百歲。" },
         { label: "你可以閉嘴嗎", reply: "「可以。」\n他安靜了三秒。\n「好了，我閉過了。」" },
         { label: "你是不是算錯了", reply: "他重新算了一次，臉色變得很差。\n「對不起，是四百年。」" }
@@ -707,7 +720,7 @@
         { label: "我憑感覺", reply: "「憑感覺還能走到這裡。」\n「我們星球管這個叫故障。」" },
         { label: "你偷看我？", reply: "「我坐你旁邊，這叫順便。」" }
       ] } },
-      { at: 26, title: "他沒有睡", text: "全班都趴著睡午覺，只有他坐得很直。\n「你們閉上眼睛以後，都去哪裡？」", choices: [
+      { at: 26, room: 92, title: "他沒有睡", text: "全班都趴著睡午覺，只有他坐得很直。\n「你們閉上眼睛以後，都去哪裡？」", choices: [
         { label: "哪裡都沒去", reply: "「那為什麼你剛剛在笑？」" },
         { label: "去一個不用考試的地方", reply: "「下次可以帶我去嗎？」\n「我保證不考一百分。」" },
         { label: "去補考", reply: "「連睡著都要補考。」\n他第一次用同情的眼神看你。" }
@@ -716,7 +729,7 @@
         { label: "你一直坐在這裡等？", reply: "「沒有。」\n「我只是剛好沒有站起來。」" },
         { label: "你不要這樣講，很恐怖", reply: "「好，那我換一個說法。」\n「我都有在看你的椅子。」" }
       ] } },
-      { at: 33, title: "橡皮擦", text: "你的橡皮擦上，寫了他的名字。\n「這是標記領地。我看你們的貓都這樣做。」", choices: [
+      { at: 33, room: 93, title: "橡皮擦", text: "你的橡皮擦上，寫了他的名字。\n「這是標記領地。我看你們的貓都這樣做。」", choices: [
         { label: "把名字擦掉", reply: "你拿橡皮擦擦橡皮擦。\n他看得很專心，還做了筆記。" },
         { label: "在他的鉛筆上寫我的名字", reply: "他把那枝鉛筆收進盒子裡。\n後來再也沒有拿出來用。" },
         { label: "我不是貓", reply: "「我知道。貓的反應比你快。」" }
@@ -725,7 +738,7 @@
         { label: "還我", reply: "「不行，這是證物。」\n「證明你來過。」" },
         { label: "天線可以藏東西？", reply: "「可以。左邊放橡皮擦，右邊放你的負面情緒。」\n「右邊快滿了。」" }
       ] } },
-      { at: 50, title: "快放學了", text: "他突然不看考卷了。\n「如果我不是外星人，你還會覺得我欠揍嗎？」", choices: [
+      { at: 50, room: 94, title: "快放學了", text: "他突然不看考卷了。\n「如果我不是外星人，你還會覺得我欠揍嗎？」", choices: [
         { label: "會，而且更欠揍", reply: "「那就好。」\n「我還以為你是因為我的皮膚。」" },
         { label: "不會，我會跟你做朋友", reply: "他把「地球人很難懂」這一行，\n底下又畫了兩條線。" },
         { label: "你不是外星人嗎？", reply: "「我是。」\n「我只是在練習假設語氣，下禮拜要考。」" }
@@ -735,8 +748,23 @@
         { label: "不然你跟我走", reply: "「我試過了。」\n「走到螢幕邊邊就會撞到。」" }
       ] } }
     ];
+    // 他對留言的回應，照順序找第一個符合的，都不符合就輪流用 talkDefaults
+    const talkReplies = [
+      [/想死|自殺|不想活|活不下去/, "「這句我不收集。」\n「如果是真的，先不要一個人待著，去找一個你信任的人說。也可以打 1925，那裡整天都有人。」"],
+      [/喜歡|愛你|想你|可愛/, "「我查了字典，這是負面情緒的相反。」\n「你害我今天業績掛零。」"],
+      [/閉嘴|討厭|好煩|很煩|滾|走開|去死|欠揍/, "「收到，這句很新鮮。」\n「我先放冷藏。」"],
+      [/笨|蠢|白痴|白癡|智障|爛/, "「你罵人的文法，比你的作文好。」"],
+      [/對不起|抱歉/, "他愣了一下，把這句抄了三遍。\n「沒關係。」"],
+      [/謝/, "「不客氣。」\n「請問我做了什麼？」"],
+      [/哈哈|笑死|xd|好笑/i, "「你笑了。這個不能賣錢。」\n「請不要浪費我的時間。」"],
+      [/再見|掰掰|拜拜/, "「你每次都這樣說。」\n「然後又坐回來。」"],
+      [/你好|哈囉|嗨|安安/, "「你好。我們已經坐在一起很久了。」"],
+      [/考|分數|讀書|100/, "「我考一百。」\n「你沒有問，但我怕你忘記。」"],
+      [/[?？]|嗎|為什麼/, "「好問題。答案在課本第四十二頁。」\n「可是你沒帶課本。」"]
+    ];
+    const talkDefaults = ["「我記下來了。這句值兩分。」", "「長官問我，地球人為什麼要講這個。」\n「我說我也想知道。」", "「你打字的時候，表情比你打的字還精彩。」", "「這句我會唸給全艦聽。」", "「嗯。」\n他假裝不在意，天線卻轉過來了。"];
     // 最後一題答完才出現
-    const finale = { title: "最後一題", text: "窗外停了一艘母艦，擋住了整個操場。\n他背好書包，站在你的座位旁邊。\n「最後一題，不計分。我明天還可以坐這裡嗎？」", choices: [
+    const finale = { room: 84, title: "最後一題", text: "窗外停了一艘母艦，擋住了整個操場。\n他背好書包，站在你的座位旁邊。\n「最後一題，不計分。我明天還可以坐這裡嗎？」", choices: [
       { label: "可以，但你要閉嘴", kind: true, reply: "他張開嘴，又閉上了。\n這是他第一次沒有回嘴。" },
       { label: "回你的星球去", kind: false, reply: "「好。」\n他把椅子靠進去，靠得很整齊。" }
     ] };
@@ -764,6 +792,9 @@
       { id: "door", no: 5, title: "它坐下來了", bg: "#1a0c10", when: run => run.invites >= horrorTotal, hint: "教室變暗時別怕它。請它幫忙，讓它進門，跟它聊電風扇，再說你也不是人類。",
         omen: "教室的門自己開了。\n外星同學往旁邊挪了一個位子。\n不是為了你。",
         text: "外星同學突然不敢講話了。他看著你背後，天線抖個不停。「那個⋯⋯不是我們的人。」" },
+      { id: "chatty", no: 11, title: "地球代言人", bg: "#5b3a66", when: run => run.said.length >= 8, hint: "他一直講，你也一直講。在同一輪留下八則不同的留言。",
+        omen: "母艦的翻譯機冒出白煙。\n「請問是哪一位同學，留言留個不停？」\n他慢慢舉手，然後指向你。",
+        text: "你一個人留的話，比全地球的外交文件還多。外星人決定不侵略了，改請你當地球代言人。薪水是一天一顆滷蛋，不能請假。" },
       { id: "netizen", no: 4, title: "鄉民起義", bg: "#1f4a63", when: run => run.liked.length >= 10, hint: "一個人很難贏。點停飄過的彈幕，幫十則不同的留言按讚。",
         omen: "他的手機一直震動。\n「為什麼我有九萬九千則通知？」\n窗外的母艦開始冒煙。",
         text: "你按的讚讓留言衝上熱門。十萬則酸言酸語湧進母艦的信箱，艦長看到第三則就哭了，下令全軍撤退。" },
@@ -785,6 +816,7 @@
     const frown = '<path fill="none" stroke="#17211d" stroke-width="3" stroke-linecap="round" d="M-9 28Q0 19 9 28"/>';
     const chat = (x, y, width, color) => `<path fill="${color}" d="M${x} ${y}h${width}v20h${8 - width}l-8 8z"/><path stroke="#17211d" stroke-width="3" stroke-linecap="round" d="M${x + 8} ${y + 10}h${width - 16}"/>`;
     const art = {
+      chatty: `<path fill="#33203b" d="M0 0h320v180H0z"/>${drawShip(160, 30, .6)}<path fill="#ffe08a" fill-opacity=".25" d="M140 38h40l44 142H96z"/><circle cx="160" cy="98" r="27" fill="#f2c9a5"/><path fill="#3a2a22" d="M131 98c-3-28 11-39 29-39s32 11 29 39c-7-16-16-20-29-20s-22 4-29 20z"/><path stroke="#17211d" stroke-width="3" stroke-linecap="round" d="M150 98v4M170 98v4"/><ellipse cx="160" cy="113" rx="7" ry="5" fill="#7a2f1d"/><path fill="#c98146" d="M118 132h84l-8 48h-68z"/><path fill="#e0a061" d="M112 126h96v10h-96z"/><path stroke="#cfd8e6" stroke-width="4" stroke-linecap="round" d="M184 126v-14"/><circle cx="184" cy="109" r="6" fill="#cfd8e6"/>${chat(14, 42, 84, "#f7f5e6")}${chat(30, 84, 66, "#bfe6ff")}${chat(222, 48, 80, "#ffc2b5")}${chat(228, 92, 62, "#ffe08a")}${drawHead(48, 152, .55, smile)}${drawHead(272, 152, .55, smile)}`,
       overload: `<path fill="#2b0f08" d="M0 0h320v180H0z"/><path fill="#e33d33" d="M160 -6l18 48 46-32-14 54 66-6-52 38 58 30-66 0 20 54-50-34-20 50-22-50-48 34 18-54-68 2 58-32-52-36 66 4-14-52 46 32z"/><path fill="#ffd34d" d="M160 34l12 30 32-14-14 32 34 14-34 12 12 30-30-14-12 30-12-30-32 14 14-32-34-12 34-14-12-30 30 14z"/><g transform="rotate(-16 100 70)">${drawShip(84, 70, .7)}</g><g transform="rotate(24 240 130)">${drawShip(244, 132, .5)}</g>`,
       kin: `<path fill="#182739" d="M0 0h320v180H0z"/><circle cx="160" cy="92" r="78" fill="#35557a"/>${drawHead(104, 104, 1.25, smile)}<path fill="#f2c9a5" d="M216 60c36 0 50 24 46 46-4 24-26 46-46 46s-42-22-46-46c-4-22 10-46 46-46z"/><path fill="#3a2a22" d="M168 100c-6-30 12-52 48-52s54 22 48 52c-8-20-20-26-48-26s-40 6-48 26z"/><g fill="#17211d"><ellipse cx="196" cy="110" rx="14" ry="10" transform="rotate(24 196 110)"/><ellipse cx="236" cy="110" rx="14" ry="10" transform="rotate(-24 236 110)"/></g><path fill="none" stroke="#17211d" stroke-width="4" stroke-linecap="round" d="M206 134h20"/><path fill="none" stroke="#79b83f" stroke-width="4" stroke-linecap="round" d="M204 52q-4-16-12-18M228 52q4-16 12-18"/><g fill="#ffd34d"><circle cx="191" cy="33" r="5"/><circle cx="241" cy="33" r="5"/></g>`,
       friend: `<path fill="#f0a45c" d="M0 0h320v180H0z"/><circle cx="160" cy="96" r="44" fill="#ffe08a"/><path fill="#c9693d" d="M0 124h320v56H0z"/>${drawDesk(108, 132)}${drawDesk(212, 132)}${drawHead(108, 92, .85, smile)}<circle cx="212" cy="96" r="30" fill="#f2c9a5"/><path fill="#3a2a22" d="M180 98c-4-30 12-42 32-42s36 12 32 42c-8-18-18-22-32-22s-26 4-32 22z"/><path fill="none" stroke="#17211d" stroke-width="3" stroke-linecap="round" d="M200 102v4M224 102v4M204 114q8 7 16 0"/><ellipse cx="160" cy="129" rx="11" ry="8" fill="#a5683a"/>`,
@@ -819,7 +851,7 @@
     let commentsBlocked = false;
     let reactions = {};
     let toastTimer = null;
-    const newRun = () => ({ kind: 0, cold: 0, byAlien: 0, liked: [], seenStories: [], yesStreak: 0, noStreak: 0, yesBest: 0, noBest: 0, declined: [] });
+    const newRun = () => ({ kind: 0, cold: 0, byAlien: 0, liked: [], said: [], seenStories: [], yesStreak: 0, noStreak: 0, yesBest: 0, noBest: 0, declined: [] });
     let run = newRun(); // 這一輪影響結局的行為
     const horrorTotal = Object.values(scares).filter(scare => scare.ask).length;
     const alienBtn = $("alienBtn");
@@ -939,7 +971,13 @@
       if (chat) return again ? { ...chat, ...chat.again } : chat;
       return stories.find(item => item.at === at);
     }
-    function showStoryPage(title, text) {
+    function showStoryPage(title, text, room = null) {
+      storyRoom = room;
+      waiting = [];
+      fresh = [];
+      $("storyForm").hidden = room === null;
+      $("storyInput").value = "";
+      $("talkReply").innerText = "";
       stopListening();
       clearTwist();
       setHorror(null);
@@ -964,7 +1002,7 @@
     function showStory(story, at) {
       save.current = snapshotRun();
       if (!chats.some(chat => chat.at === at)) save.chapters[at] = save.current;
-      showStoryPage(story.title, story.text);
+      showStoryPage(story.title, story.text, story.room);
       const leave = () => {
         run.seenStories.push(at);
         advance();
@@ -1209,6 +1247,12 @@
     }
 
     /* ---------- 票數、留言、讚與倒讚 ---------- */
+    // 目前畫面的留言編號：題目用題號，劇情用 room，其他畫面沒有留言
+    let storyRoom = null;
+    function commentRoom() {
+      if (!$("game").hidden) return currentQuestionIndex;
+      return $("story").hidden ? null : storyRoom;
+    }
     // 連不到 Firebase 時的替代品：只把資料留在這一頁，介面跟 Firebase 相同
     function createLocalDatabase() {
       const data = {};
@@ -1271,9 +1315,10 @@
       });
     }
 
-    // 一開始就讀取每一題的留言，留言區和彈幕共用
+    // 一開始就讀取每一題和每段劇情的留言，留言區和彈幕共用
     function listenAllComments() {
-      questions.forEach((question, index) => {
+      const rooms = [...stories, ...chats, finale, reunion()].map(story => story.room);
+      [...questions.keys(), ...rooms].forEach(index => {
         let loaded = false;
         database.ref('comments/' + index).on('value', snapshot => {
           const known = new Set((comments[index] || []).map(comment => comment.id));
@@ -1281,7 +1326,7 @@
           snapshot.forEach(child => { list.push({ id: child.key, text: String(child.val()) }); });
           comments[index] = list;
           // 遊戲中新出現的留言優先飄過
-          if (loaded && index === currentQuestionIndex) list.filter(comment => !known.has(comment.id)).forEach(comment => fresh.push({ question: index, id: comment.id, text: comment.text }));
+          if (loaded && index === commentRoom()) list.filter(comment => !known.has(comment.id)).forEach(comment => fresh.push({ question: index, id: comment.id, text: comment.text }));
           loaded = true;
           if (index === currentQuestionIndex && !$("game").hidden) renderComments();
         }, () => {
@@ -1301,10 +1346,13 @@
     // 只飄目前這一題的留言。每一輪每則各飄一次，全部飄完才重新洗牌
     function nextBullet() {
       if (fresh.length) return fresh.shift();
+      const room = commentRoom();
       if (!waiting.length) {
-        waiting = (comments[currentQuestionIndex] || [])
+        waiting = (comments[room] || [])
           .filter(comment => comment.text.trim())
-          .map(comment => ({ question: currentQuestionIndex, id: comment.id, text: comment.text }));
+          .map(comment => ({ question: room, id: comment.id, text: comment.text }));
+        // 劇情沒有留言就不飄
+        if (!waiting.length && $("game").hidden) return null;
         // 這一題沒有網友留言，或讀不到時，用劇情角色的留言
         if (!waiting.length) waiting = [{ question: currentQuestionIndex, id: "classmate", text: classmateComments[currentQuestionIndex] }];
         for (let i = waiting.length - 1; i > 0; i--) {
@@ -1317,9 +1365,9 @@
       return flying.has(waiting[0].id) ? null : waiting.shift();
     }
     function launchBullet() {
-      if ($("game").hidden || !barrageOn || document.hidden || horror || !$("blackout").hidden) return;
+      if (commentRoom() === null || !barrageOn || document.hidden || horror || !$("blackout").hidden) return;
       // 等這一題的留言讀完再開始，連不上時最多等六秒
-      if (!comments[currentQuestionIndex] && !commentsBlocked && Date.now() - openedAt < 6000) return;
+      if (!comments[commentRoom()] && !commentsBlocked && Date.now() - openedAt < 6000) return;
       const layer = $("barrage");
       const lanes = Math.max(1, Math.floor(layer.clientHeight / 40));
       const now = Date.now();
@@ -1530,20 +1578,32 @@
         holdPicked(1600);
       }
     }
+    function sendOnEnter(event) {
+      // 注音選字時的 Enter 不算送出
+      if (event.key === "Enter" && !event.isComposing && event.keyCode !== 229) addComment();
+    }
     function addComment() {
-      let commentInput = $("commentInput");
-      let commentText = commentInput.value.trim();
-      if (commentText) {
-        mineText = commentText;
-        const index = currentQuestionIndex;
-        commentInput.value = "";
-        database.ref('comments/' + index).push(commentText, error => {
-          if (!error) return;
-          // 還在同一題、也還沒打新的字，就把留言放回輸入框
-          if (index === currentQuestionIndex && !commentInput.value) commentInput.value = commentText;
-          toast("留言沒有送出成功，請再試一次");
-        });
-      }
+      const room = commentRoom();
+      const input = $("game").hidden ? $("storyInput") : $("commentInput");
+      const text = input.value.trim();
+      if (!text || room === null) return;
+      mineText = text;
+      input.value = "";
+      if (!run.said.includes(text)) run.said.push(text);
+      if ($("game").hidden) replyToTalk(text);
+      database.ref('comments/' + room).push(text, error => {
+        if (!error) return;
+        // 還在同一個地方、也還沒打新的字，就把留言放回輸入框
+        if (room === commentRoom() && !input.value) input.value = text;
+        toast("留言沒有送出成功，請再試一次");
+      });
+    }
+    let talks = 0;
+    function replyToTalk(text) {
+      const match = talkReplies.find(([pattern]) => pattern.test(text));
+      $("talkReply").innerText = match ? match[1] : talkDefaults[talks++ % talkDefaults.length];
+      play(alienBtn, "bounce");
+      tone("square", 380, 560, 0.12, 0.05);
     }
 
     /* ---------- 出題 ---------- */
