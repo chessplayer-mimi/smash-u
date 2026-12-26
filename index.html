@@ -336,7 +336,7 @@
     </div>
     <div class="desk">
       <div class="menu">
-        <button class="btn btn-start" id="continueBtn" type="button" onclick="resumeRun(save.current)" hidden></button>
+        <button class="btn btn-start" id="continueBtn" type="button" onclick="continueRun()" hidden></button>
         <button class="btn btn-start" id="startBtn" type="button" onclick="startGame()">坐到他旁邊</button>
       </div>
       <div class="menu">
@@ -641,6 +641,100 @@
         { label: "拿去交給老師", kind: false, reply: "老師看完，慢慢把門關上。\n「你還有給別人看過嗎？」\n老師頭上，也有兩根天線。" }
       ] }
     ];
+    // 解過結局再重玩時，第一章換成重逢。他記得上次的結局，也知道你玩了幾次
+    const lastEndingLines = {
+      overload: "「上次你把母艦氣炸了，我賠了很久。」",
+      kin: "「學長好。上次你說你是人類，我還是不信。」",
+      friend: "「上次你說我可以坐這裡，所以我提早來了。」",
+      empty: "「上次你叫我走。椅子我自己搬回來了。」",
+      replaced: "「上次我替你過了一天。你媽煮的湯很好喝。」",
+      door: "「上次坐下來的那個，還沒走。別回頭。」",
+      netizen: "「上次那十萬則留言，我每一則都看完了。」",
+      fallen: "「上次地球被我們拿下了。你看，今天還是要上課。」",
+      delayed: "「我留級了，因為你上次不夠生氣。」",
+      cry: "「上次我哭的事，你沒有跟別人說吧？」"
+    };
+    function reunion() {
+      const last = save.last ? lastEndingLines[save.last] + "\n" : "";
+      if (save.found.length === endings.length) return {
+        title: "又見面了",
+        text: last + "「每一個結局你都看過了。」\n「那這次，你是來做什麼的？」",
+        choices: [
+          { label: "來看你", reply: "他把臉轉向窗外，轉了很久。\n「我們星球沒有這個選項。」\n「你等一下，我查一下要怎麼回答。」" },
+          { label: "看有沒有第十一個結局", reply: "「沒有。」\n「不過你可以一直坐在這裡，那也算一種。」" },
+          { label: "我也不知道", reply: "「沒關係。」\n「我第一天來地球的時候，也是這樣說的。」" }
+        ]
+      };
+      // 第三次以後，兩種重逢輪流出現
+      if (save.plays > 2 && save.plays % 2) return {
+        title: `第 ${save.plays} 次見面`,
+        text: last + "「我本來在觀察地球人。」\n「但你一直回來，現在我不確定是誰在觀察誰了。」",
+        choices: [
+          { label: "是我在觀察你", reply: "他拿出筆記本，把「實驗對象」四個字劃掉。\n改成「同學」。" },
+          { label: "你有把我寫進報告嗎", reply: "「寫了三十頁。」\n「長官說太多了，叫我只留重點。」\n「我刪不掉。」" },
+          { label: "少廢話，開始上課", reply: "「好的，老樣子。」\n「你生氣，我記錄，我們都很準時。」" }
+        ]
+      };
+      return {
+        title: "又見面了",
+        text: last + "「你是不是為了解結局，才再次跟我見面的？」",
+        choices: [
+          { label: "對，我就是來解結局的", reply: "「至少你誠實。」\n他把椅子拉遠了兩公分。\n「下次可以先騙我一下。」" },
+          { label: "不是，我是來找你的", reply: "他的天線抖了一下。\n「你的心跳說你在說謊。」\n「但我可以假裝沒聽到。」" },
+          { label: "我們見過嗎？", reply: "「見過。你每次都坐這裡，每次都問我考幾分。」\n「然後每次都後悔。」" }
+        ]
+      };
+    }
+
+    // 題目之間的閒聊，不影響結局。at 不要跟章節劇情、恐怖橋段同一題
+    // again 是解過結局的玩家會看到的版本
+    const chats = [
+      { at: 7, title: "他轉過來了", text: "他盯著你的臉看了很久。\n「你剛剛是真的生氣，還是禮貌性生氣？」", choices: [
+        { label: "真的生氣", reply: "「太好了，真的比較值錢。」\n他小心地把空氣裝進夾鏈袋。" },
+        { label: "禮貌性生氣", reply: "「原來地球人生氣還要顧慮別人。」\n「你們真的很累。」" },
+        { label: "我沒有在生氣", reply: "「你的筆斷了。」" }
+      ], again: { text: "「這幾題你都聽過了。」\n「所以你現在是還在生氣，還是在等結局？」", choices: [
+        { label: "還在生氣", reply: "「聽第二次還會痛，表示我寫得很好。」" },
+        { label: "在等結局", reply: "「那我講慢一點。」\n他真的開始一個字、一個字地講。" },
+        { label: "我在等你換台詞", reply: "「這句就是新的。」\n「不客氣。」" }
+      ] } },
+      { at: 17, title: "他算了一下", text: "他在你的考卷旁邊寫了一整排算式。\n「照你現在的速度，三百年後會追上我。」", choices: [
+        { label: "那我三百年後再來", reply: "「好，我會幫你留位子。」\n他是認真的。他們可以活八百歲。" },
+        { label: "你可以閉嘴嗎", reply: "「可以。」\n他安靜了三秒。\n「好了，我閉過了。」" },
+        { label: "你是不是算錯了", reply: "他重新算了一次，臉色變得很差。\n「對不起，是四百年。」" }
+      ], again: { text: "「你剛剛猶豫了零點八秒。」\n「上一次沒有。你在照攻略玩，對不對？」", choices: [
+        { label: "被你發現了", reply: "「攻略是我寫的。」\n「第三步是假的。」" },
+        { label: "我憑感覺", reply: "「憑感覺還能走到這裡。」\n「我們星球管這個叫故障。」" },
+        { label: "你偷看我？", reply: "「我坐你旁邊，這叫順便。」" }
+      ] } },
+      { at: 26, title: "他沒有睡", text: "全班都趴著睡午覺，只有他坐得很直。\n「你們閉上眼睛以後，都去哪裡？」", choices: [
+        { label: "哪裡都沒去", reply: "「那為什麼你剛剛在笑？」" },
+        { label: "去一個不用考試的地方", reply: "「下次可以帶我去嗎？」\n「我保證不考一百分。」" },
+        { label: "去補考", reply: "「連睡著都要補考。」\n他第一次用同情的眼神看你。" }
+      ], again: { text: "「你不在的時候，教室會停下來。」\n「沒有人說話，時鐘也不走。你下次可以早點來嗎？」", choices: [
+        { label: "好，我早點來", reply: "他在課表上寫了你的名字。\n每一節都寫。" },
+        { label: "你一直坐在這裡等？", reply: "「沒有。」\n「我只是剛好沒有站起來。」" },
+        { label: "你不要這樣講，很恐怖", reply: "「好，那我換一個說法。」\n「我都有在看你的椅子。」" }
+      ] } },
+      { at: 33, title: "橡皮擦", text: "你的橡皮擦上，寫了他的名字。\n「這是標記領地。我看你們的貓都這樣做。」", choices: [
+        { label: "把名字擦掉", reply: "你拿橡皮擦擦橡皮擦。\n他看得很專心，還做了筆記。" },
+        { label: "在他的鉛筆上寫我的名字", reply: "他把那枝鉛筆收進盒子裡。\n後來再也沒有拿出來用。" },
+        { label: "我不是貓", reply: "「我知道。貓的反應比你快。」" }
+      ], again: { text: "他拿出一個舊橡皮擦，上面有你的名字。\n「上一輪的東西，照理說帶不過來。」\n「我藏在天線裡。」", choices: [
+        { label: "你留著它做什麼", reply: "「你每次重新開始，都不記得我說過什麼。」\n「總要有一個人記得。」" },
+        { label: "還我", reply: "「不行，這是證物。」\n「證明你來過。」" },
+        { label: "天線可以藏東西？", reply: "「可以。左邊放橡皮擦，右邊放你的負面情緒。」\n「右邊快滿了。」" }
+      ] } },
+      { at: 50, title: "快放學了", text: "他突然不看考卷了。\n「如果我不是外星人，你還會覺得我欠揍嗎？」", choices: [
+        { label: "會，而且更欠揍", reply: "「那就好。」\n「我還以為你是因為我的皮膚。」" },
+        { label: "不會，我會跟你做朋友", reply: "他把「地球人很難懂」這一行，\n底下又畫了兩條線。" },
+        { label: "你不是外星人嗎？", reply: "「我是。」\n「我只是在練習假設語氣，下禮拜要考。」" }
+      ], again: { text: "「快到最後了。」\n「每次到這裡，你就會走。」", choices: [
+        { label: "我會再回來", reply: "「你上次也這樣說。」\n他想了一下。\n「然後你真的回來了。」" },
+        { label: "我只差幾個結局了", reply: "「那我可以把最後一個藏起來嗎？」\n「這樣你就會一直來。」" },
+        { label: "不然你跟我走", reply: "「我試過了。」\n「走到螢幕邊邊就會撞到。」" }
+      ] } }
+    ];
     // 最後一題答完才出現
     const finale = { title: "最後一題", text: "窗外停了一艘母艦，擋住了整個操場。\n他背好書包，站在你的座位旁邊。\n「最後一題，不計分。我明天還可以坐這裡嗎？」", choices: [
       { label: "可以，但你要閉嘴", kind: true, reply: "他張開嘴，又閉上了。\n這是他第一次沒有回嘴。" },
@@ -704,6 +798,8 @@
     };
     const drawArt = id => `<svg class="art" viewBox="0 0 320 180" aria-hidden="true">${art[id]}</svg>`;
 
+    const pokeLinesAgain = ["又是你的手指。溫度跟上次一樣。", "你戳我也不會多一個結局。", "我記得你。你上次也戳這裡。", "你可以直接說想我。", "戳夠了嗎？題目不會自己生氣。"];
+    const pokeLinesEnding = ["結局都出來了，你還不走？", "你是不是捨不得？我可以假裝沒看到。", "再戳也不會有彩蛋。好吧，這句就是。"];
     const pokeLines = ["別戳，會拉低我的平均。", "你的指紋我收下了。", "你考幾分？算了，我不想知道。", "再戳，我就把你寫進報告。"];
     const $ = id => document.getElementById(id);
 
@@ -787,12 +883,22 @@
 
     /* ---------- 存檔 ---------- */
     // current 是進行中的進度，chapters 是每一章開頭的狀態，found 是解鎖過的結局，counted 是已經算進全體統計的
-    let save = { current: null, chapters: {}, found: [], counted: [] };
+    // plays 是開始過幾次，last 是上次的結局，外星同學會記得這些
+    let save = { current: null, chapters: {}, found: [], counted: [], plays: 0, last: null };
     try { save = { ...save, ...JSON.parse(localStorage.getItem("smash-u-save")) }; } catch (error) { /* 無法讀取就從空的開始 */ }
     function writeSave() {
       try { localStorage.setItem("smash-u-save", JSON.stringify(save)); } catch (error) { /* 無痕模式可能不能存 */ }
     }
-    const snapshotRun = () => JSON.parse(JSON.stringify({ index: currentQuestionIndex, brokenBy, horrorAnswers, seenScares: [...seenScares], run }));
+    // 舊存檔沒有記次數，解過結局就至少玩過一次
+    if (save.found.length) save.plays = Math.max(save.plays, 1);
+    const snapshotRun = () => JSON.parse(JSON.stringify({ savedAt: Date.now(), index: currentQuestionIndex, brokenBy, horrorAnswers, seenScares: [...seenScares], run }));
+    function continueRun() {
+      const minutes = Math.floor((Date.now() - save.current.savedAt) / 60000);
+      resumeRun(save.current);
+      if (minutes < 1 || Number.isNaN(minutes)) return;
+      const away = minutes < 60 ? `${minutes} 分鐘` : minutes < 1440 ? `${Math.floor(minutes / 60)} 小時` : `${Math.floor(minutes / 1440)} 天`;
+      toast(`你離開了 ${away}。我都坐在這裡，你可以道歉了。`);
+    }
     function resumeRun(state) {
       $("chapterDialog").close();
       state = JSON.parse(JSON.stringify(state));
@@ -818,13 +924,20 @@
       const done = currentQuestionIndex >= questions.length
         || currentQuestionIndex >= finaleEarlyAt && (run.kind === 3 || run.cold === 3);
       const at = done ? "end" : currentQuestionIndex;
-      const story = done ? finale : stories.find(item => item.at === at);
+      const story = done ? finale : findStory(at);
       if (story && !run.seenStories.includes(at)) return showStory(story, at);
       if ($("game").hidden) {
         showScreen("game", $("scene"));
         loadQuestion();
         $("question").focus({ preventScroll: true });
       } else loadQuestion();
+    }
+    function findStory(at) {
+      const again = save.found.length > 0;
+      if (at === 0 && again) return reunion();
+      const chat = chats.find(item => item.at === at);
+      if (chat) return again ? { ...chat, ...chat.again } : chat;
+      return stories.find(item => item.at === at);
     }
     function showStoryPage(title, text) {
       stopListening();
@@ -850,7 +963,7 @@
     }
     function showStory(story, at) {
       save.current = snapshotRun();
-      save.chapters[at] = save.current;
+      if (!chats.some(chat => chat.at === at)) save.chapters[at] = save.current;
       showStoryPage(story.title, story.text);
       const leave = () => {
         run.seenStories.push(at);
@@ -858,9 +971,11 @@
       };
       if (story.choices) {
         storyButtons(story.choices.map(choice => [choice.label, () => {
-          run[choice.kind ? "kind" : "cold"]++;
-          play(alienBtn, choice.kind ? "bounce" : "shake");
-          tone("sine", choice.kind ? 420 : 260, choice.kind ? 720 : 140, 0.3, 0.07);
+          // 閒聊和重逢的選項沒有 kind，不影響結局
+          if ("kind" in choice) run[choice.kind ? "kind" : "cold"]++;
+          const cold = choice.kind === false;
+          play(alienBtn, cold ? "shake" : "bounce");
+          tone("sine", cold ? 260 : 420, cold ? 140 : 720, 0.3, 0.07);
           $("storyText").innerText = choice.reply;
           storyButtons([[at === "end" ? "看結局" : "繼續上課", leave]]);
           $("storyChoices").firstChild.focus({ preventScroll: true });
@@ -951,7 +1066,10 @@
         button.type = "button";
         button.className = "btn btn-no";
         button.innerText = story.title;
-        button.onclick = () => resumeRun(save.chapters[story.at]);
+        button.onclick = () => {
+          resumeRun(save.chapters[story.at]);
+          toast("你剛剛倒帶了。別以為我沒發現。");
+        };
         $("chapterList").appendChild(button);
       });
       $("chapterDialog").showModal();
@@ -963,6 +1081,8 @@
       if (save.current) $("continueBtn").innerText = save.current.index < questions.length ? `繼續第 ${save.current.index + 1} 句` : "繼續最後一題";
       $("startBtn").innerText = save.current ? "重新開始" : "坐到他旁邊";
       $("startBtn").classList.toggle("btn-no", Boolean(save.current));
+      const missing = endings.length - save.found.length;
+      if (save.found.length) $("tease").innerText = missing ? `又來了？你還差 ${missing} 個結局。` : "結局都解完了，你還是來了。";
     }
 
     /* ---------- 封面、遊戲、結局 ---------- */
@@ -975,9 +1095,10 @@
     function pokeAlien() {
       play(alienBtn, "shake");
       tone("square", 520, 260, 0.12, 0.05);
-      const line = pokeLines[pokes++ % pokeLines.length];
+      const lines = !$("ending").hidden ? pokeLinesEnding : save.found.length ? [...pokeLinesAgain, ...pokeLines] : pokeLines;
+      const line = lines[pokes++ % lines.length];
       if (!$("cover").hidden) $("tease").innerText = line;
-      else if (!$("game").hidden && !horror) toast(line);
+      else if (!horror) toast(line);
     }
     function updateInvasion() {
       const percent = Math.min(100, Math.round(score / fallenAt * 100));
@@ -994,6 +1115,7 @@
       locked = false;
       seenScares = new Set();
       run = newRun();
+      save.plays++;
       updateInvasion();
       advance();
     }
@@ -1019,6 +1141,7 @@
       const isNew = !save.found.includes(ending.id);
       if (isNew) save.found.push(ending.id);
       save.current = null;
+      save.last = ending.id;
       writeSave();
       document.body.dataset.ending = ending.id;
       document.body.style.setProperty("--ending-bg", ending.bg);
