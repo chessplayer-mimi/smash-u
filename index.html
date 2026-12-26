@@ -157,6 +157,7 @@
     .comments-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
     .comments h2 { font-size: 24px; }
     .offline { margin: 0 0 10px; font-size: 15px; line-height: 1.6; color: var(--yellow); }
+    .best-label { margin: 0; font-size: 15px; line-height: 1.6; }
     .comment { background: var(--chalk); color: var(--ink); padding: 12px 14px 6px; margin: 10px 0; border-radius: 12px; overflow-wrap: anywhere; }
     .comment p { margin: 0; line-height: 1.6; max-height: 9.6em; overflow-y: auto; }
     .comment .who { font-size: 13px; color: #4d5c55; }
@@ -327,6 +328,7 @@
         <button class="toggle" id="barrageBtn" type="button" onclick="toggleBarrage()">彈幕：開</button>
       </div>
       <p class="offline" id="offline" hidden>現在連不到線上資料庫，所以看不到其他網友的留言和票數。遊戲還是可以玩到最後。</p>
+      <p class="best-label" id="bestLabel"></p>
       <div id="commentList"></div>
       <div class="comment-form">
         <input type="text" id="commentInput" placeholder="輸入留言..." aria-label="輸入留言">
@@ -813,7 +815,9 @@
           [waiting[i], waiting[j]] = [waiting[j], waiting[i]];
         }
       }
-      return waiting.shift();
+      // 這一題的留言先飄，飄完才輪到其他題
+      const here = $("game").hidden ? -1 : waiting.findIndex(item => item.question === currentQuestionIndex);
+      return here < 0 ? waiting.shift() : waiting.splice(here, 1)[0];
     }
     function launchBullet() {
       // 等留言讀完再開始，連不上時最多等六秒
@@ -831,7 +835,7 @@
       bullet.className = "bullet";
       bullet.item = item;
       bullet.lane = lane;
-      // 太長的留言在彈幕只顯示開頭，全文在留言區
+      // 太長的留言在彈幕只顯示開頭，點開可以看全文
       const line = [...text.replace(/\s+/g, " ")];
       bullet.innerText = line.length > 80 ? line.slice(0, 80).join("") + "…" : line.join("");
       if (text === mineText) {
@@ -961,6 +965,7 @@
       });
       return row;
     }
+    // 留言區只放這一題最多讚的一則，其他留言用彈幕看。同讚數時比倒讚少，再比新
     function renderComments() {
       const list = $("commentList");
       const focused = document.activeElement && document.activeElement.dataset.react;
@@ -970,7 +975,16 @@
         text: classmateComments[currentQuestionIndex],
         who: classmateNames[currentQuestionIndex % classmateNames.length] + "（劇情角色）"
       };
-      [npc, ...(comments[currentQuestionIndex] || [])].forEach(comment => {
+      const votes = (comment, kind) => (reactions[comment.id] || {})[kind] || 0;
+      const best = [npc, ...(comments[currentQuestionIndex] || [])]
+        .filter(comment => votes(comment, "up") > 0)
+        .reduce((top, comment) => {
+          if (!top) return comment;
+          const lead = votes(comment, "up") - votes(top, "up") || votes(top, "down") - votes(comment, "down");
+          return lead >= 0 ? comment : top;
+        }, null);
+      $("bestLabel").innerText = best ? "這題最多讚的留言" : "這題還沒有留言被按讚。點一下飄過的彈幕，幫你喜歡的留言按讚。";
+      (best ? [best] : []).forEach(comment => {
         const box = document.createElement("div");
         box.className = "comment";
         if (comment.who) {
