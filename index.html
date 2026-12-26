@@ -4,6 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>你破防了嗎</title>
+  <meta name="description" content="外星轉學生每次都考一百分，講話又特別欠揍。你的選擇會決定地球的下場，共有十個結局。">
+  <meta name="theme-color" content="#1f5a45">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="你破防了嗎">
+  <meta property="og:description" content="外星轉學生坐在你旁邊，準備用你的負面情緒侵略地球。共有十個結局。">
+  <meta property="og:url" content="https://chessplayer-mimi.github.io/smash-u/">
+  <meta property="og:image" content="https://chessplayer-mimi.github.io/smash-u/share.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23a5dc5c' d='M32 4C52 4 60 18 58 32C56 46 44 60 32 60C20 60 8 46 6 32C4 18 12 4 32 4Z'/%3E%3Cellipse cx='20' cy='32' rx='10' ry='7' transform='rotate(24 20 32)'/%3E%3Cellipse cx='44' cy='32' rx='10' ry='7' transform='rotate(-24 44 32)'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@400;700;900&display=swap">
   <style>
     :root {
@@ -192,6 +201,36 @@
     .wounds div { background: var(--chalk); color: var(--ink); border-radius: 12px; padding: 10px 14px; margin-top: 8px; line-height: 1.5; }
     .ending h2 { font-size: clamp(40px, 11vw, 72px); }
 
+    /* 封面選單、章節劇情 */
+    .menu { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+    .menu + .menu { margin-top: 18px; }
+    .desk .toggle { border-color: var(--ink); font-size: 16px; font-weight: 700; }
+    .story { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 620px; margin: auto; padding: 24px 20px 40px; text-align: center; }
+    .story .barrage { visibility: hidden; }
+    .story .alien-btn { width: min(40vw, 24vh, 190px); }
+    .story h2 { margin-top: 22px; font-size: clamp(34px, 9vw, 52px); outline: none; }
+    .story p { margin: 18px 0 0; font-size: 18px; line-height: 1.8; white-space: pre-line; text-wrap: balance; }
+    .story .menu { flex-direction: column; width: 100%; max-width: 420px; margin-top: 28px; gap: 18px; }
+    .story .btn { font-size: 19px; }
+
+    /* 結局與圖鑑 */
+    body[data-ending] { background: var(--ending-bg); }
+    .ending-art { width: 100%; max-width: 480px; margin-bottom: 18px; }
+    .art { display: block; width: 100%; height: auto; border-radius: 14px; }
+    .ending-no { margin: 0 0 6px !important; font-weight: 700; color: var(--yellow); }
+    #endingTitle { outline: none; }
+    .next-hint { max-width: 480px; }
+    dialog { width: min(720px, calc(100vw - 24px)); max-height: calc(100vh - 32px); padding: 22px 20px; overflow-y: auto; background: var(--board-deep); color: var(--chalk); border: 0; border-radius: 20px; }
+    dialog::backdrop { background: rgba(0, 0, 0, .65); }
+    .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .dialog-head h2 { font-size: 28px; }
+    .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 20px 16px; margin: 0; padding: 0; list-style: none; }
+    .gallery h3 { margin: 8px 0 2px; font-size: 17px; }
+    .gallery p { margin: 0; font-size: 14px; line-height: 1.6; }
+    .gallery .locked { display: grid; place-items: center; aspect-ratio: 16 / 9; border: 2px dashed #7fa392; border-radius: 14px; font-size: 32px; font-weight: 900; color: #a9c4b7; }
+    .chapters { display: grid; gap: 16px; }
+    .chapters .btn { font-size: 18px; }
+
     /* 突然黑屏 */
     .blackout { position: fixed; inset: 0; z-index: 20; background: #000; color: #e9dcd8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 24px; text-align: center; overflow: hidden; }
     .blackout svg { width: min(88vw, 62vh, 560px); height: auto; visibility: hidden; }
@@ -293,9 +332,23 @@
       </div>
     </div>
     <div class="desk">
-      <button class="btn btn-start" id="startBtn" type="button" onclick="startGame()">坐到他旁邊</button>
+      <div class="menu">
+        <button class="btn btn-start" id="continueBtn" type="button" onclick="resumeRun(save.current)" hidden></button>
+        <button class="btn btn-start" id="startBtn" type="button" onclick="startGame()">坐到他旁邊</button>
+      </div>
+      <div class="menu">
+        <button class="toggle" id="galleryBtn" type="button" onclick="openGallery()"></button>
+        <button class="toggle" id="chapterBtn" type="button" onclick="openChapters()" hidden>選擇章節</button>
+      </div>
       <label class="option"><input type="checkbox" id="calmMode"> 我膽小，關掉突然黑屏的驚嚇畫面</label>
     </div>
+  </main>
+
+  <main class="story" id="story" hidden>
+    <div id="storyAlien"></div>
+    <h2 id="storyTitle" tabindex="-1"></h2>
+    <p id="storyText" aria-live="polite"></p>
+    <div class="menu" id="storyChoices"></div>
   </main>
 
   <main class="container" id="game" hidden>
@@ -339,6 +392,8 @@
 
   <main class="ending" id="ending" hidden>
     <div class="board" id="endingBoard">
+      <div class="ending-art" id="endingArt"></div>
+      <p class="ending-no" id="endingNo"></p>
       <h2 id="endingTitle" tabindex="-1"></h2>
       <p class="result">你總共破防了 <strong id="endingScore"></strong> 次</p>
       <p id="endingText"></p>
@@ -349,9 +404,26 @@
         <p class="note">長條是每一類題目中，你按「是」的比例。</p>
       </section>
       <div class="wounds" id="wounds"></div>
+      <p class="next-hint" id="nextHint"></p>
     </div>
-    <div class="desk"><button class="btn btn-start" type="button" onclick="showCover()">再玩一次</button></div>
+    <div class="desk">
+      <div class="menu"><button class="btn btn-start" type="button" onclick="showCover()">回到封面</button></div>
+      <div class="menu">
+        <button class="toggle" type="button" onclick="openGallery()">結局圖鑑</button>
+        <button class="toggle" type="button" onclick="openChapters()">從某一章重來</button>
+      </div>
+    </div>
   </main>
+
+  <dialog id="galleryDialog" aria-labelledby="galleryTitle">
+    <div class="dialog-head"><h2 id="galleryTitle"></h2><button class="toggle" type="button" onclick="$('galleryDialog').close()">關閉</button></div>
+    <ul class="gallery" id="galleryList"></ul>
+  </dialog>
+  <dialog id="chapterDialog" aria-labelledby="chapterTitle">
+    <div class="dialog-head"><h2 id="chapterTitle">從哪一章開始</h2><button class="toggle" type="button" onclick="$('chapterDialog').close()">關閉</button></div>
+    <p>會回到你上次走到那一章時的狀態，之後的選擇可以重來。</p>
+    <div class="chapters" id="chapterList"></div>
+  </dialog>
 
   <div class="blackout" id="blackout" role="dialog" aria-modal="true" aria-label="停電了" hidden>
     <svg viewBox="0 0 400 260" aria-hidden="true">
@@ -510,27 +582,28 @@
 
     // 恐怖橋段，會插在該位置的題目之前。不計分，也不會存進資料庫
     // ask：恐怖問題，每個選項接 reply（外星人的回應，然後回到正常題目）或 next（追問下一題）
+    // invite：把它當自己人的選項，每個恐怖問題各有一個，全部選到會進入「它坐下來了」結局
     // dark：突然黑屏，face 為 true 時會出現整張臉
     const scares = {
       4: { ask: "你現在是一個人在看螢幕嗎？", options: [
         { label: "是，只有我", next: { ask: "那你後面那位，為什麼一直在點頭？", options: [
           { label: "他在打瞌睡吧", reply: "他沒有眼皮，不會睡。" },
           { label: "那是我掛的外套", reply: "外套剛剛換了一隻手，扶著你的椅子。" },
-          { label: "請他幫我寫考卷", reply: "他寫好了。姓名欄填的是你的名字，死因還空著。" },
+          { label: "請他幫我寫考卷", invite: true, reply: "他寫好了。姓名欄填的是你的名字，死因還空著。" },
           { label: "我不敢回頭", reply: "聰明。他最喜歡看人回頭。" }
         ] } },
         { label: "不是，旁邊有人", reply: "奇怪，我只數到一個有心跳的。" }
       ] },
       9: { dark: "只是停電而已。地球的電，我先借走了。" },
       14: { ask: "你睡著以後，我可以進去坐一下嗎？", options: [
-        { label: "可以，記得脫鞋", reply: "我沒有腳。昨天去的時候也沒有。" },
+        { label: "可以，記得脫鞋", invite: true, reply: "我沒有腳。昨天去的時候也沒有。" },
         { label: "不行，我會鎖門", reply: "我知道。我看著你鎖的，從裡面。" },
         { label: "先付房租", reply: "付過了。你枕頭下多出來的那顆牙齒，就是押金。" }
       ] },
       21: { dark: "你剛剛生氣的表情，我錄下來了。", face: true },
       28: { ask: "你現在聽到的呼吸聲，是你自己的嗎？", options: [
         { label: "是我的，我鼻塞", reply: "那你先憋氣，再聽一次。" },
-        { label: "是電風扇吧", next: { ask: "可是你電風扇的插頭，在我手上。", options: [
+        { label: "是電風扇吧", invite: true, next: { ask: "可是你電風扇的插頭，在我手上。", options: [
           { label: "那我開冷氣", reply: "不用了，我正在對著你吹。" },
           { label: "還給我", reply: "來拿。我在床底下。" }
         ] } },
@@ -540,7 +613,7 @@
       39: { ask: "如果全班只剩你一個是人類，你會發現嗎？", options: [
         { label: "會，我觀察力很好", reply: "那你怎麼沒發現，今天沒有人眨眼？" },
         { label: "不會，我都在睡覺", reply: "我們就是趁那時候換的。" },
-        { label: "其實我也不是人類", next: { ask: "那你說一下，母艦的通關密語是什麼？", options: [
+        { label: "其實我也不是人類", invite: true, next: { ask: "那你說一下，母艦的通關密語是什麼？", options: [
           { label: "我完全沒讀但考一百", reply: "歡迎回來。你的任務是繼續裝笨。" },
           { label: "呃，芝麻開門？", reply: "是人類。名單更新了。" }
         ] } }
@@ -548,13 +621,82 @@
       47: { dark: "放學了。但是教室的門，從外面鎖上了。" },
       55: { dark: "謝謝你的負面情緒。我們到了。", face: true }
     };
+    // 章節劇情，at 是出現在哪一題之前，不要跟恐怖橋段同一題。kind 為 true 的選項會讓他把你當朋友
+    const stories = [
+      { at: 0, title: "第一章　早自習", text: "老師說：「這位是新同學，他家住得比較遠。」\n他有兩根天線。全班只有你注意到。\n然後，他坐到了你旁邊。" },
+      { at: 11, title: "第二章　午休", text: "他把一本筆記推到你桌上。\n「看你可憐，借你。不用還，我背起來了。」\n筆記的最後一頁，畫著你們兩個的座位。", choices: [
+        { label: "收下，跟他說謝謝", kind: true, reply: "他愣了三秒，天線打結了。\n「謝謝」這個詞，他的字典裡查不到。" },
+        { label: "推回去，叫他拿遠一點", kind: false, reply: "「喔。」\n他把最後一頁撕下來，摺得很小，收進口袋。" }
+      ] },
+      { at: 23, title: "第三章　放學後", text: "你在頂樓看到他一個人對著天空講話。\n「報告長官，負面情緒收集順利。」\n「⋯⋯沒有，今天也沒有人找我吃飯。」", choices: [
+        { label: "走過去，分他一半便當", kind: true, reply: "「你們的食物好鹹。」\n他一邊說，一邊把整顆滷蛋吃完了。" },
+        { label: "躲在門後，偷偷錄影", kind: false, reply: "影片裡沒有他。\n只有一個空的頂樓，和一句：「我看到你了。」" }
+      ] },
+      { at: 37, title: "第四章　侵略前夜", text: "他的抽屜掉出一張《地球侵略計畫書》。\n最後一行被立可白塗掉了。\n你對著光看，上面寫：「可不可以不要走」。", choices: [
+        { label: "放回抽屜，假裝沒看到", kind: true, reply: "隔天，你的桌上多了一顆滷蛋。\n附了一張紙條：「我什麼都不知道。」" },
+        { label: "拿去交給老師", kind: false, reply: "老師看完，慢慢把門關上。\n「你還有給別人看過嗎？」\n老師頭上，也有兩根天線。" }
+      ] }
+    ];
+    // 最後一題答完才出現
+    const finale = { title: "最後一題", text: "窗外停了一艘母艦，擋住了整個操場。\n他背好書包，站在你的座位旁邊。\n「最後一題，不計分。我明天還可以坐這裡嗎？」", choices: [
+      { label: "可以，但你要閉嘴", kind: true, reply: "他張開嘴，又閉上了。\n這是他第一次沒有回嘴。" },
+      { label: "回你的星球去", kind: false, reply: "「好。」\n他把椅子靠進去，靠得很整齊。" }
+    ] };
+
+    // 結局由上往下檢查，第一個符合的就是這一輪的結局。最後三個只看破防比例，一定會有一個符合
+    // no 是圖鑑編號，hint 是還沒解鎖時的提示
+    const endings = [
+      { id: "overload", no: 10, title: "負面情緒過載", bg: "#5a2410", when: run => run.score === questions.length, hint: "如果每一句都破防呢？",
+        text: "你句句破防，一句都沒放過。母艦的情緒槽設計上限是一個班，你一個人就把它撐爆了。地球得救，但是沒有人敢坐你旁邊。" },
+      { id: "kin", no: 9, title: "你才是外星人", bg: "#263a52", when: run => run.score === 0, hint: "真的有人可以一句都不破防嗎？",
+        text: "沒有任何地球人能聽完這些話還心如止水。他盯著你看了很久，然後壓低聲音：「學長，你也是總部派來的？」" },
+      { id: "friend", no: 8, title: "明天見", bg: "#7a4a2c", when: run => run.kind === 4 && run.percent < 40, hint: "他嘴很壞，可是他好像沒有朋友。別太生氣，也別把他推開。",
+        text: "母艦等了一整晚，最後自己飛走了。隔天他準時坐下，一樣考一百分。「你考幾分？」他停了一下。「⋯⋯沒關係，我教你。」" },
+      { id: "empty", no: 7, title: "空座位", bg: "#39434a", when: run => run.cold === 4, hint: "每一次都把他推開。",
+        text: "他走了，侵略取消了，教室變得很安靜。你打開他的抽屜，裡面有一張一百分的考卷。姓名那一欄，寫的是你。" },
+      { id: "replaced", no: 6, title: "代打人生", bg: "#3d2b4f", when: run => run.byAlien >= 3, hint: "有些題目你不回答，他很樂意代勞。每一次都讓給他吧。",
+        text: "你一直不回答，他就一直替你回答。先是考卷，再來是點名，最後是晚餐。你媽說，你最近變得好優秀。" },
+      { id: "door", no: 5, title: "它坐下來了", bg: "#1a0c10", when: run => run.invites >= horrorTotal, hint: "教室變暗時別怕它。請它幫忙，讓它進門，跟它聊電風扇，再說你也不是人類。",
+        text: "外星同學突然不敢講話了。他看著你背後，天線抖個不停。「那個⋯⋯不是我們的人。」" },
+      { id: "netizen", no: 4, title: "鄉民起義", bg: "#1f4a63", when: run => run.liked.length >= 10, hint: "一個人很難贏。點停飄過的彈幕，幫十則不同的留言按讚。",
+        text: "你按的讚讓留言衝上熱門。十萬則酸言酸語湧進母艦的信箱，艦長看到第三則就哭了，下令全軍撤退。" },
+      { id: "fallen", no: 3, title: "地球淪陷", bg: "#551c27", when: run => run.percent >= 60, hint: "超過六成的話都讓你破防。",
+        text: "你是頂級的負面情緒發電機。你的怒氣剛好夠他們發動母艦。好消息是，明天不用考試了。" },
+      { id: "delayed", no: 2, title: "侵略延期", bg: "#4a4630", when: run => run.percent >= 25, hint: "嘴上說沒事，其實有幾句記在心裡。",
+        text: "你嘴上說沒事，其實都記在心裡。負面情緒只夠加熱一個便當。外星同學決定留級一年，繼續坐你旁邊。" },
+      { id: "cry", no: 1, title: "外星人先破防了", bg: "#1f5a45", when: () => true, hint: "比他更沉得住氣。",
+        text: "你的心比黑板還硬。外星同學收集不到負面情緒，哭著問你，為什麼考一百分還是沒有朋友。" }
+    ];
+
+    /* ---------- 結局插圖 ---------- */
+    const drawHead = (x, y, size, extra = "", skin = "#a5dc5c") => `<g transform="translate(${x} ${y}) scale(${size})"><path fill="none" stroke="#79b83f" stroke-width="3" stroke-linecap="round" d="M-12 -30 Q-15 -42 -23 -44 M12 -30 Q15 -42 23 -44"/><circle cx="-24" cy="-44" r="4" fill="#ffd34d"/><circle cx="24" cy="-44" r="4" fill="#ffd34d"/><path fill="${skin}" d="M0 -36C30 -36 42 -16 39 2C36 22 16 40 0 40C-16 40 -36 22 -39 2C-42 -16 -30 -36 0 -36Z"/><g fill="#17211d"><ellipse cx="-18" cy="2" rx="13" ry="10" transform="rotate(24 -18 2)"/><ellipse cx="18" cy="2" rx="13" ry="10" transform="rotate(-24 18 2)"/></g>${extra}</g>`;
+    const drawShip = (x, y, size) => `<g transform="translate(${x} ${y}) scale(${size})"><path fill="#bfe6ff" d="M-26 -6A26 26 0 0 1 26 -6Z"/><ellipse rx="64" ry="16" fill="#8d9bb0"/><ellipse cy="-4" rx="64" ry="12" fill="#cfd8e6"/><g fill="#ffd34d"><circle cx="-40" cy="2" r="4"/><circle cy="6" r="4"/><circle cx="40" cy="2" r="4"/></g></g>`;
+    const drawDesk = (x, y) => `<path fill="#e0a061" d="M${x - 46} ${y}h92v10h-92z"/><path fill="#8f5829" d="M${x - 40} ${y + 10}h6v60h-6zM${x + 34} ${y + 10}h6v60h-6z"/>`;
+    const drawPaper = (x, y, turn) => `<g transform="translate(${x} ${y}) rotate(${turn})"><path fill="#fff" d="M-19 -13h38v26h-38z"/><text y="6" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="16" fill="#e33d33">100</text></g>`;
+    const smile = '<path fill="none" stroke="#17211d" stroke-width="3" stroke-linecap="round" d="M-9 22Q0 30 9 22"/>';
+    const frown = '<path fill="none" stroke="#17211d" stroke-width="3" stroke-linecap="round" d="M-9 28Q0 19 9 28"/>';
+    const chat = (x, y, width, color) => `<path fill="${color}" d="M${x} ${y}h${width}v20h${8 - width}l-8 8z"/><path stroke="#17211d" stroke-width="3" stroke-linecap="round" d="M${x + 8} ${y + 10}h${width - 16}"/>`;
+    const art = {
+      overload: `<path fill="#2b0f08" d="M0 0h320v180H0z"/><path fill="#e33d33" d="M160 -6l18 48 46-32-14 54 66-6-52 38 58 30-66 0 20 54-50-34-20 50-22-50-48 34 18-54-68 2 58-32-52-36 66 4-14-52 46 32z"/><path fill="#ffd34d" d="M160 34l12 30 32-14-14 32 34 14-34 12 12 30-30-14-12 30-12-30-32 14 14-32-34-12 34-14-12-30 30 14z"/><g transform="rotate(-16 100 70)">${drawShip(84, 70, .7)}</g><g transform="rotate(24 240 130)">${drawShip(244, 132, .5)}</g>`,
+      kin: `<path fill="#182739" d="M0 0h320v180H0z"/><circle cx="160" cy="92" r="78" fill="#35557a"/>${drawHead(104, 104, 1.25, smile)}<path fill="#f2c9a5" d="M216 60c36 0 50 24 46 46-4 24-26 46-46 46s-42-22-46-46c-4-22 10-46 46-46z"/><path fill="#3a2a22" d="M168 100c-6-30 12-52 48-52s54 22 48 52c-8-20-20-26-48-26s-40 6-48 26z"/><g fill="#17211d"><ellipse cx="196" cy="110" rx="14" ry="10" transform="rotate(24 196 110)"/><ellipse cx="236" cy="110" rx="14" ry="10" transform="rotate(-24 236 110)"/></g><path fill="none" stroke="#17211d" stroke-width="4" stroke-linecap="round" d="M206 134h20"/><path fill="none" stroke="#79b83f" stroke-width="4" stroke-linecap="round" d="M204 52q-4-16-12-18M228 52q4-16 12-18"/><g fill="#ffd34d"><circle cx="191" cy="33" r="5"/><circle cx="241" cy="33" r="5"/></g>`,
+      friend: `<path fill="#f0a45c" d="M0 0h320v180H0z"/><circle cx="160" cy="96" r="44" fill="#ffe08a"/><path fill="#c9693d" d="M0 124h320v56H0z"/>${drawDesk(108, 132)}${drawDesk(212, 132)}${drawHead(108, 92, .85, smile)}<circle cx="212" cy="96" r="30" fill="#f2c9a5"/><path fill="#3a2a22" d="M180 98c-4-30 12-42 32-42s36 12 32 42c-8-18-18-22-32-22s-26 4-32 22z"/><path fill="none" stroke="#17211d" stroke-width="3" stroke-linecap="round" d="M200 102v4M224 102v4M204 114q8 7 16 0"/><ellipse cx="160" cy="129" rx="11" ry="8" fill="#a5683a"/>`,
+      empty: `<path fill="#59666e" d="M0 0h320v180H0z"/><path fill="#a9bac4" d="M34 18h112v84H34z"/><path fill="none" stroke="#39434a" stroke-width="5" d="M90 18v84M34 60h112"/><path fill="#454f56" d="M0 146h320v34H0z"/>${drawDesk(222, 100)}${drawPaper(222, 92, -6)}<path fill="none" stroke="#2c3439" stroke-width="6" stroke-linejoin="round" d="M196 172v-34h52v34M196 138v-14"/>`,
+      replaced: `<path fill="#2a1c39" d="M0 0h320v180H0z"/><path fill="#f7f5e6" d="M62 34h196v116H62z"/><path fill="#7a5aa0" d="M62 34h196v26H62z"/><text x="160" y="53" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="16" fill="#fff">學生證</text><path fill="#cbb8df" d="M76 70h72v70H76z"/>${drawHead(112, 112, .66, smile)}<path stroke="#17211d" stroke-width="4" stroke-linecap="round" d="M164 84h40M164 104h76M164 124h58"/><path stroke="#e33d33" stroke-width="5" stroke-linecap="round" d="M162 84h46"/>`,
+      door: `<path fill="#080406" d="M0 0h320v180H0z"/><path fill="#1f1216" d="M0 140h320v40H0z"/><path fill="#3a1a1f" d="M190 18h76v124h-76z"/><path fill="#000" d="M206 18h60v124h-60z"/><g fill="#d9d2b0"><ellipse cx="226" cy="64" rx="9" ry="5"/><ellipse cx="249" cy="64" rx="9" ry="5"/></g><g fill="#a3140f"><circle cx="226" cy="64" r="4"/><circle cx="249" cy="64" r="4"/></g>${drawHead(92, 104, 1, '<ellipse cy="26" rx="6" ry="8" fill="#17211d"/><path fill="#8fd0f5" d="M-32 -20q-8 12 0 14 8-2 0-14z"/>', "#86ad5a")}`,
+      netizen: `<path fill="#123247" d="M0 0h320v180H0z"/>${drawShip(160, 66, 1.05)}${chat(20, 26, 76, "#ffe08a")}${chat(226, 20, 74, "#ffc2b5")}${chat(34, 98, 90, "#f7f5e6")}${chat(190, 98, 104, "#bfe6ff")}${chat(100, 138, 96, "#ffc2b5")}${chat(222, 144, 70, "#ffe08a")}<g fill="#8fd0f5"><path d="M128 84q-7 12 0 14 7-2 0-14zM188 84q-7 12 0 14 7-2 0-14z"/></g>`,
+      fallen: `<path fill="#2d0a12" d="M0 0h320v180H0z"/><path fill="#ff8d80" fill-opacity=".45" d="M130 54h60l54 126H76z"/><path fill="#17483a" d="M-20 180q180-76 360 0z"/><g fill="#0d0507"><path d="M52 128h26v40H52zM84 112h20v54H84zM222 116h22v50h-22zM250 130h30v40h-30z"/></g>${drawShip(160, 48, 1.25)}${drawShip(50, 34, .4)}${drawShip(274, 30, .4)}`,
+      delayed: `<path fill="#6d6748" d="M0 0h320v180H0z"/><path fill="#1f5a45" d="M40 14h240v70H40z"/><text x="160" y="42" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="18" fill="#f7f5e6">侵略日期：明年</text>${drawHead(130, 100, .95, frown)}<path fill="#e0a061" d="M40 136h240v12H40z"/><path fill="#8f5829" d="M40 148h240v32H40z"/><path fill="#e33d33" d="M184 116h56v20h-56z"/><path fill="#f7f5e6" d="M188 110h48v8h-48z"/><path fill="none" stroke="#f7f5e6" stroke-width="3" stroke-linecap="round" d="M200 100q-6-7 0-14M214 100q-6-7 0-14M228 100q-6-7 0-14"/>`,
+      cry: `<path fill="#2f7a5f" d="M0 0h320v180H0z"/><path fill="#8fd0f5" d="M0 156q160-24 320 0v24H0z"/>${drawHead(160, 92, 1.45, frown + '<path fill="#8fd0f5" d="M-24 11h9v36q-5 6-9 0zM15 11h9v36q-4 6-9 0z"/>')}${drawPaper(62, 136, -18)}${drawPaper(262, 140, 14)}`
+    };
+    const drawArt = id => `<svg class="art" viewBox="0 0 320 180" aria-hidden="true">${art[id]}</svg>`;
+
     const pokeLines = ["別戳，會拉低我的平均。", "你的指紋我收下了。", "你考幾分？算了，我不想知道。", "再戳，我就把你寫進報告。"];
     const $ = id => document.getElementById(id);
 
     let currentQuestionIndex = 0;
     let score = 0;
     let brokenBy = [];
-    let horrorAnswers = []; // 恐怖問題選過的選項，保留到結局：{ at, ask, label }
+    let horrorAnswers = []; // 恐怖問題選過的選項，保留到結局：{ at, ask, label, invite }
     let locked = false;
     let horror = null;
     let seenScares = new Set();
@@ -567,6 +709,9 @@
     let commentsBlocked = false;
     let reactions = {};
     let toastTimer = null;
+    const newRun = () => ({ kind: 0, cold: 0, byAlien: 0, liked: [], seenStories: [] });
+    let run = newRun(); // 這一輪影響結局的行為
+    const horrorTotal = Object.values(scares).filter(scare => scare.ask).length;
     const alienBtn = $("alienBtn");
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -626,9 +771,119 @@
       toastTimer = setTimeout(() => $("toast").hidden = true, 3000);
     }
 
+    /* ---------- 存檔 ---------- */
+    // current 是進行中的進度，chapters 是每一章開頭的狀態，found 是解鎖過的結局
+    let save = { current: null, chapters: {}, found: [] };
+    try { save = { ...save, ...JSON.parse(localStorage.getItem("smash-u-save")) }; } catch (error) { /* 無法讀取就從空的開始 */ }
+    function writeSave() {
+      try { localStorage.setItem("smash-u-save", JSON.stringify(save)); } catch (error) { /* 無痕模式可能不能存 */ }
+    }
+    const snapshotRun = () => JSON.parse(JSON.stringify({ index: currentQuestionIndex, brokenBy, horrorAnswers, seenScares: [...seenScares], run }));
+    function resumeRun(state) {
+      $("chapterDialog").close();
+      state = JSON.parse(JSON.stringify(state));
+      currentQuestionIndex = Math.min(state.index, questions.length);
+      brokenBy = state.brokenBy;
+      score = brokenBy.length;
+      horrorAnswers = state.horrorAnswers;
+      seenScares = new Set(state.seenScares);
+      run = { ...newRun(), ...state.run };
+      locked = false;
+      delete document.body.dataset.ending;
+      updateInvasion();
+      advance();
+    }
+
+    /* ---------- 章節劇情 ---------- */
+    // 決定接下來是劇情、題目還是結局
+    function advance() {
+      const done = currentQuestionIndex >= questions.length;
+      const at = done ? "end" : currentQuestionIndex;
+      const story = done ? finale : stories.find(item => item.at === at);
+      if (story && !run.seenStories.includes(at)) return showStory(story, at);
+      if (done) return showEnding();
+      if ($("game").hidden) {
+        showScreen("game", $("scene"));
+        loadQuestion();
+        $("question").focus({ preventScroll: true });
+      } else loadQuestion();
+    }
+    function showStory(story, at) {
+      stopListening();
+      clearTwist();
+      setHorror(null);
+      save.current = snapshotRun();
+      save.chapters[at] = save.current;
+      writeSave();
+      showScreen("story", $("storyAlien"));
+      $("storyTitle").innerText = story.title;
+      $("storyText").innerText = story.text;
+      const leave = () => {
+        run.seenStories.push(at);
+        advance();
+      };
+      if (story.choices) {
+        storyButtons(story.choices.map(choice => [choice.label, () => {
+          run[choice.kind ? "kind" : "cold"]++;
+          play(alienBtn, choice.kind ? "bounce" : "shake");
+          tone("sine", choice.kind ? 420 : 260, choice.kind ? 720 : 140, 0.3, 0.07);
+          $("storyText").innerText = choice.reply;
+          storyButtons([[at === "end" ? "看結局" : "繼續上課", leave]]);
+          $("storyChoices").firstChild.focus({ preventScroll: true });
+        }]));
+      } else storyButtons([["開始上課", leave]]);
+      $("storyTitle").focus({ preventScroll: true });
+    }
+    function storyButtons(items) {
+      $("storyChoices").innerHTML = "";
+      items.forEach(([label, action]) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn btn-no";
+        button.innerText = label;
+        button.onclick = action;
+        $("storyChoices").appendChild(button);
+      });
+    }
+
+    /* ---------- 結局圖鑑、選擇章節 ---------- */
+    function openGallery() {
+      $("galleryTitle").innerText = `結局圖鑑 ${save.found.length}/${endings.length}`;
+      $("galleryList").innerHTML = "";
+      [...endings].sort((a, b) => a.no - b.no).forEach(ending => {
+        const found = save.found.includes(ending.id);
+        const item = document.createElement("li");
+        item.innerHTML = (found ? drawArt(ending.id) : '<div class="locked" aria-hidden="true">?</div>') + "<h3></h3><p></p>";
+        item.querySelector("h3").innerText = `${ending.no}. ${found ? ending.title : "還沒解鎖"}`;
+        item.querySelector("p").innerText = found ? ending.text : "提示：" + ending.hint;
+        $("galleryList").appendChild(item);
+      });
+      $("galleryDialog").showModal();
+    }
+    function openChapters() {
+      $("chapterList").innerHTML = "";
+      [...stories, { ...finale, at: "end" }].filter(story => save.chapters[story.at]).forEach(story => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn btn-no";
+        button.innerText = story.title;
+        button.onclick = () => resumeRun(save.chapters[story.at]);
+        $("chapterList").appendChild(button);
+      });
+      $("chapterDialog").showModal();
+    }
+    function updateMenu() {
+      $("galleryBtn").innerText = `結局圖鑑 ${save.found.length}/${endings.length}`;
+      $("chapterBtn").hidden = !Object.keys(save.chapters).length;
+      $("continueBtn").hidden = !save.current;
+      if (save.current) $("continueBtn").innerText = save.current.index < questions.length ? `繼續第 ${save.current.index + 1} 句` : "繼續最後一題";
+      $("startBtn").innerText = save.current ? "重新開始" : "坐到他旁邊";
+      $("startBtn").classList.toggle("btn-no", Boolean(save.current));
+    }
+
     /* ---------- 封面、遊戲、結局 ---------- */
     function showScreen(id, alienParent) {
-      ["cover", "game", "ending"].forEach(name => $(name).hidden = name !== id);
+      ["cover", "story", "game", "ending"].forEach(name => $(name).hidden = name !== id);
       clearBarrage();
       alienParent.append($("stage"));
       window.scrollTo(0, 0);
@@ -655,31 +910,37 @@
       horrorAnswers = [];
       locked = false;
       seenScares = new Set();
+      run = newRun();
       updateInvasion();
-      showScreen("game", $("scene"));
-      loadQuestion();
-      $("question").focus({ preventScroll: true });
+      advance();
     }
     function showCover() {
       document.body.dataset.level = 0;
+      delete document.body.dataset.ending;
       $("tease").innerText = "";
+      updateMenu();
       showScreen("cover", document.querySelector(".cover .board"));
-      $("startBtn").focus({ preventScroll: true });
+      $(save.current ? "continueBtn" : "startBtn").focus({ preventScroll: true });
     }
     function showEnding() {
       stopListening();
       const percent = updateInvasion();
-      let title = "外星人先破防了";
-      let text = "結論：你的心比黑板還硬。外星同學收集不到負面情緒，哭著問你，為什麼考一百分還是沒有朋友。";
-      if (percent >= 60) {
-        title = "地球淪陷";
-        text = "結論：你是頂級的負面情緒發電機。你的怒氣剛好夠他們發動母艦。好消息是，明天不用考試了。";
-      } else if (percent >= 25) {
-        title = "侵略延期";
-        text = "結論：你嘴上說沒事，其實都記在心裡。負面情緒只夠加熱一個便當。外星同學決定留級一年，繼續坐你旁邊。";
-      }
-      $("endingTitle").innerText = title;
-      $("endingText").innerText = text;
+      const invites = horrorAnswers.filter(answer => answer.invite).length;
+      const ending = endings.find(item => item.when({ ...run, score, percent, invites }));
+      const isNew = !save.found.includes(ending.id);
+      if (isNew) save.found.push(ending.id);
+      save.current = null;
+      writeSave();
+      document.body.dataset.ending = ending.id;
+      document.body.style.setProperty("--ending-bg", ending.bg);
+      $("endingArt").innerHTML = drawArt(ending.id);
+      $("endingNo").innerText = `結局 ${ending.no}/${endings.length}${isNew ? "，新解鎖" : ""}`;
+      $("endingTitle").innerText = ending.title;
+      $("endingText").innerText = ending.text;
+      const missing = endings.filter(item => !save.found.includes(item.id));
+      $("nextHint").innerText = missing.length
+        ? `已解鎖 ${save.found.length} 個結局。下一個的提示：${missing[Math.floor(Math.random() * missing.length)].hint}`
+        : "所有結局都解鎖了。他說，你終於有一科滿分。";
       $("endingScore").innerText = score;
       renderChart();
       // 從破防的題目裡平均挑最多三句
@@ -1042,6 +1303,8 @@
           toast("這次沒有存成功，請再試一次");
         });
       setMyReaction(key, after);
+      run.liked = run.liked.filter(item => item !== key);
+      if (after === "up") run.liked.push(key);
       tone("sine", kind === "up" ? 500 : 300, kind === "up" ? 800 : 160, 0.12, 0.06);
       if (before) add(before, -1);
       if (after) add(after, 1);
@@ -1078,6 +1341,8 @@
       play($("bubble"), "slide-in");
       $("progressLabel").innerText = `第 ${currentQuestionIndex + 1} 句，共 ${questions.length} 句`;
       $("progressBar").style.width = (currentQuestionIndex + 1) / questions.length * 100 + "%";
+      save.current = snapshotRun();
+      writeSave();
       clearBarrage();
       listenAll();
       startTwist(twists[currentQuestionIndex]);
@@ -1113,7 +1378,7 @@
     }
     function choose(option) {
       if (locked) return;
-      horrorAnswers.push({ at: currentQuestionIndex, ask: horror.ask, label: option.label });
+      horrorAnswers.push({ at: currentQuestionIndex, ask: horror.ask, label: option.label, invite: Boolean(option.invite) });
       play(alienBtn, "shake");
       if (option.next) {
         showHorrorQuestion(option.next);
@@ -1265,7 +1530,7 @@
         burst(button, ["#e33d33", "#ffd34d", "#f7f5e6"]);
         tone("sawtooth", 240, 70, 0.3, 0.09);
         if (navigator.vibrate) navigator.vibrate(60);
-        if (byAlien) return;
+        if (byAlien) return run.byAlien++;
         const index = currentQuestionIndex;
         database.ref('votes/' + index).transaction(count => (count || 0) + 1, (error, committed, snapshot) => {
           if (error) return toast("這次的「是」沒有存進資料庫");
@@ -1286,14 +1551,11 @@
     }
     function nextQuestion() {
       currentQuestionIndex++;
-      if (currentQuestionIndex >= questions.length) {
-        clearTwist();
-        showEnding();
-        return;
-      }
-      loadQuestion();
+      clearTwist();
+      advance();
     }
     listenAllComments();
+    updateMenu();
     setInterval(launchBullet, 250);
   </script>
 </body>
