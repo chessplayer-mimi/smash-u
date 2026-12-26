@@ -1487,9 +1487,9 @@
       twist = name || null;
       if (twist === "dodge") dodgesLeft = 3;
       if (twist === "countdown") {
-        const total = 10000;
+        const total = 5000;
         let left = total;
-        const bar = twistMeter("十秒內不回答，我就幫你按「是」");
+        const bar = twistMeter("五秒內不回答，我就幫你按「是」");
         bar.style.width = "100%";
         twistTimer = setInterval(() => {
           // 切到別的分頁或正在打留言時先暫停
