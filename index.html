@@ -1,70 +1,195 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>你破防了嗎</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@400;700;900&display=swap">
   <style>
+    :root {
+      color-scheme: light;
+      --board: #1f5a45;
+      --board-deep: #17483a;
+      --chalk: #f7f5e6;
+      --ink: #17211d;
+      --red: #e33d33;
+      --red-edge: #9c1f1a;
+      --yellow: #ffd34d;
+      --yellow-edge: #b98a12;
+      --wood: #c98146;
+    }
+    * { box-sizing: border-box; min-width: 0; }
+    [hidden] { display: none !important; }
+    html { background: var(--board); }
     body {
-      font-family: Arial, sans-serif;
-      text-align: center;
-      background-color: #f4f4f4;
       margin: 0;
-      padding: 20px;
+      min-height: 100vh;
+      min-height: 100svh;
+      overflow-x: hidden;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      color: var(--chalk);
+      background: var(--board);
+      transition: background-color .8s;
     }
-    .container {
-      max-width: 600px;
-      background: white;
-      padding: 20px;
-      border-radius: 10px;
-      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-      margin: auto;
+    /* 負面情緒越高，教室越不對勁 */
+    body[data-level="1"] { background: #3c4a3f; }
+    body[data-level="2"] { background: #4a3038; }
+    body[data-level="3"] { background: #551c27; }
+    body.horror { background: #12080b; transition: none; }
+    button, input { font: inherit; color: inherit; }
+    :focus-visible { outline: 3px solid var(--yellow); outline-offset: 4px; }
+    h1, h2 { font-family: "LXGW WenKai TC", "Noto Sans TC", "PingFang TC", sans-serif; font-weight: 700; line-height: 1.1; margin: 0; }
+
+    /* 外星同學 */
+    .alien-btn { background: none; border: 0; padding: 0; display: block; cursor: pointer; border-radius: 20px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    .alien { display: block; width: 100%; height: auto; overflow: visible; }
+    .alien .evil { display: none; }
+    .horror .alien .evil { display: inline; }
+    .horror .alien .nice { display: none; }
+    .alien .paper { transform-origin: 192px 196px; animation: wave 2.4s ease-in-out infinite; }
+    @keyframes wave { 50% { transform: rotate(9deg); } }
+
+    /* 封面 */
+    .cover, .ending {
+      min-height: 100vh;
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
     }
+    .board { flex: 1; width: 100%; padding: 32px 20px 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+    .cover h1 { font-size: clamp(52px, 15.5vw, 104px); }
+    .board p { font-size: 17px; line-height: 1.7; margin: 14px 0 18px; max-width: 32em; text-wrap: balance; }
+    .cover .alien-btn, .ending .alien-btn { width: min(66vw, 36vh, 320px); margin-top: auto; }
+    .tease { min-height: 28px; font-weight: 700; color: var(--yellow); }
+    .desk { width: 100%; padding: 26px 20px 30px; background: var(--wood); border-top: 12px solid #e0a061; color: var(--ink); }
+    .option { display: flex; width: fit-content; min-height: 44px; margin: 16px auto 0; align-items: center; gap: 10px; font-size: 15px; cursor: pointer; }
+    .option input { width: 22px; height: 22px; margin: 0; accent-color: var(--ink); }
+
+    /* 按鈕：滑過浮起，按下沉入 */
+    .btn {
+      --face: var(--red);
+      --edge: var(--red-edge);
+      min-height: 60px;
+      padding: 12px 24px;
+      font-size: 22px;
+      font-weight: 900;
+      color: #fff;
+      background: var(--face);
+      border: 0;
+      border-radius: 16px;
+      box-shadow: 0 7px 0 var(--edge);
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform .18s cubic-bezier(.3, 1.6, .5, 1), box-shadow .12s;
+    }
+    @media (hover: hover) { .btn:hover { transform: translateY(-3px); box-shadow: 0 10px 0 var(--edge); } }
+    .btn:active, .btn.pressed { transform: translateY(6px); box-shadow: 0 1px 0 var(--edge); }
+    .btn-no, .btn-small { --face: var(--yellow); --edge: var(--yellow-edge); color: var(--ink); }
+    .btn-start { font-size: 24px; padding-inline: 44px; }
+    .btn-no.dodging { transform: translate(var(--dx), var(--dy)) rotate(var(--dr)); z-index: 3; }
+
+    /* 遊戲 */
+    .container { max-width: 620px; margin: auto; padding: 16px 20px 56px; }
+    .topbar { display: flex; align-items: center; gap: 14px; }
+    .meter-box { flex: 1; }
+    .meter-label { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+    .meter { height: 14px; border-radius: 7px; background: rgba(0, 0, 0, .35); overflow: hidden; }
+    .meter div { height: 100%; width: 0; background: var(--red); transition: width .5s; }
+    .sound { min-height: 44px; padding: 0 14px; font-size: 14px; background: none; border: 2px solid var(--chalk); border-radius: 10px; cursor: pointer; }
+    .scene { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 10px; }
+    .scene .alien-btn { width: 136px; flex: none; }
+    .facts { text-align: right; font-size: 15px; line-height: 1.7; padding-bottom: 14px; }
+    .facts p { margin: 0; }
+    .facts strong { font-size: 24px; display: inline-block; }
     .question {
-      font-size: 20px;
-      margin-bottom: 20px;
-      min-height: 50px;
+      position: relative;
+      z-index: 1;
       display: flex;
       align-items: center;
       justify-content: center;
+      min-height: 132px;
+      padding: 22px;
+      background: var(--chalk);
+      color: var(--ink);
+      border-radius: 20px;
+      text-align: center;
+      font-size: clamp(21px, 5.8vw, 28px);
+      font-weight: 700;
+      line-height: 1.5;
+      text-wrap: balance;
+      outline: none;
     }
-    .btn {
-      padding: 10px 20px;
-      font-size: 18px;
-      margin: 10px;
-      cursor: pointer;
-      border: none;
-      border-radius: 5px;
+    .question::before { content: ""; position: absolute; top: -13px; left: 56px; border: solid transparent; border-width: 0 10px 14px; border-bottom-color: var(--chalk); }
+    .horror .question { background: #2a0d12; color: #ff8d80; }
+    .horror .question::before { border-bottom-color: #2a0d12; }
+    .twist { min-height: 46px; padding: 12px 0 8px; text-align: center; font-size: 15px; font-weight: 700; }
+    .twist .meter { margin-top: 6px; height: 10px; }
+    .twist .meter div { background: var(--yellow); transition: none; }
+    .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .answers .extra { grid-column: 1 / -1; animation: pop .5s cubic-bezier(.3, 1.8, .5, 1); }
+
+    .comments { margin-top: 34px; }
+    .comments h2 { font-size: 24px; margin-bottom: 10px; }
+    .offline { margin: 0 0 10px; font-size: 15px; line-height: 1.6; color: var(--yellow); }
+    .comment { background: var(--chalk); color: var(--ink); padding: 12px 14px 6px; margin: 10px 0; border-radius: 12px; overflow-wrap: anywhere; }
+    .comment p { margin: 0; line-height: 1.6; }
+    .comment .who { font-size: 13px; color: #4d5c55; }
+    .reactions { display: flex; gap: 6px; margin-left: -10px; }
+    .react { display: inline-flex; align-items: center; gap: 6px; min-width: 60px; min-height: 44px; padding: 0 10px; background: none; border: 0; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); }
+    .react:active { transform: scale(1.25); }
+    .react svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+    .react.down svg { transform: rotate(180deg); }
+    .react[aria-pressed="true"] svg { fill: currentColor; }
+    .react.up[aria-pressed="true"] { color: #146b46; }
+    .react.down[aria-pressed="true"] { color: #b3261e; }
+    .comment-form { display: flex; gap: 10px; margin-top: 14px; }
+    .comment-form input { flex: 1; padding: 10px 14px; font-size: 16px; color: var(--ink); background: var(--chalk); border: 0; border-radius: 10px; }
+    .btn-small { min-height: 48px; padding: 8px 18px; font-size: 16px; border-radius: 10px; box-shadow: 0 4px 0 var(--edge); }
+
+    .ending .result { font-size: 20px; font-weight: 700; margin-bottom: 0; }
+    .ending .result strong { font-size: 44px; line-height: 1; color: var(--yellow); }
+    .ending .alien-btn { width: min(48vw, 26vh, 240px); }
+    .wounds { width: 100%; max-width: 480px; margin-bottom: 20px; }
+    .wounds p { margin: 0 0 8px; font-weight: 700; }
+    .wounds div { background: var(--chalk); color: var(--ink); border-radius: 12px; padding: 10px 14px; margin-top: 8px; line-height: 1.5; }
+    .ending h2 { font-size: clamp(40px, 11vw, 72px); }
+
+    /* 突然黑屏 */
+    .blackout { position: fixed; inset: 0; z-index: 20; background: #000; color: #e9dcd8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 24px; text-align: center; overflow: hidden; }
+    .blackout svg { width: min(88vw, 62vh, 560px); height: auto; visibility: hidden; }
+    .blackout .eye { transform-box: fill-box; transform-origin: center; }
+    .blackout.awake svg { visibility: visible; }
+    .blackout.awake .eye { animation: open-eye .9s ease-out both; }
+    .blackout .mouth { visibility: hidden; }
+    .blackout.face .mouth { visibility: visible; }
+    .blackout.face svg { animation: lunge .28s cubic-bezier(.2, .8, .3, 1) both; }
+    .blackout p { min-height: 3.2em; margin: 0; font-size: 21px; line-height: 1.6; text-wrap: balance; }
+    .blackout button { min-height: 48px; padding: 0 26px; background: none; border: 2px solid #8d7a76; border-radius: 10px; cursor: pointer; visibility: hidden; }
+    .blackout button.ready { visibility: visible; }
+    @keyframes open-eye { from { transform: scaleY(.02); } }
+    @keyframes lunge { from { transform: scale(.35); } to { transform: scale(1.12); } }
+
+    .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 30; width: max-content; max-width: 90vw; padding: 12px 18px; background: var(--ink); color: #fff; border-radius: 10px; font-size: 15px; }
+    .shard { position: fixed; width: 14px; height: 14px; margin: -7px; pointer-events: none; z-index: 5; clip-path: polygon(50% 0, 100% 80%, 15% 100%); }
+    .shake { animation: shake .35s; }
+    .bounce { animation: bounce .35s; }
+    .slide-in { animation: slide-in .25s ease-out; }
+    @keyframes shake {
+      20% { transform: translateX(-9px) rotate(-1.5deg); }
+      40% { transform: translateX(8px) rotate(1.5deg); }
+      60% { transform: translateX(-6px) rotate(-1deg); }
+      80% { transform: translateX(4px); }
     }
-    .btn-yes {
-      background-color: red;
-      color: white;
-    }
-    .btn-no {
-      background-color: green;
-      color: white;
-    }
-    .vote-count, .score {
-      font-size: 16px;
-      margin-top: 10px;
-    }
-    .comments {
-      margin-top: 20px;
-      text-align: left;
-    }
-    .comment {
-      background: #eee;
-      padding: 10px;
-      margin: 5px 0;
-      border-radius: 5px;
-    }
-    input {
-      width: calc(100% - 22px);
-      padding: 8px;
-      margin-top: 10px;
-    }
-    button {
-      margin-top: 5px;
+    @keyframes bounce { 40% { transform: translateY(-10px); } }
+    @keyframes slide-in { from { transform: translateY(-14px) scale(.96); opacity: 0; } }
+    @keyframes pop { from { transform: scale(0) rotate(-8deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before { animation: none !important; transition: none !important; }
     }
   </style>
   <!-- Firebase SDK -->
@@ -80,24 +205,117 @@
   messagingSenderId: "127249508129",
   appId: "1:127249508129:web:f064c108daa2b76223c060",
     };
-    firebase.initializeApp(firebaseConfig);
-    var database = firebase.database();
+    // 連不到 Firebase 時 database 維持 null，遊戲仍然可以玩
+    var database = null;
+    try {
+      firebase.initializeApp(firebaseConfig);
+      database = firebase.database();
+    } catch (error) {
+      console.warn("Firebase 無法載入", error);
+    }
   </script>
 </head>
 <body>
-  <div class="container">
-    <div class="question" id="question">載入中...</div>
-    <button class="btn btn-yes" onclick="handleYes()">是</button>
-    <button class="btn btn-no" onclick="nextQuestion()">否</button>
-    <p class="vote-count">按「是」的人數: <span id="yesCount">0</span></p>
-    <div class="comments">
-      <h3>留言區</h3>
-      <div id="commentList"></div>
-      <input type="text" id="commentInput" placeholder="輸入留言...">
-      <button onclick="addComment()">送出</button>
+  <main class="cover" id="cover">
+    <div class="board">
+      <h1>你破防了嗎</h1>
+      <p>班上來了一個外星轉學生。他每次都考一百分，講話又特別欠揍。小心，他正在收集你的負面情緒，準備侵略地球。</p>
+      <div class="tease" id="tease" aria-live="polite"></div>
+      <button class="alien-btn" id="alienBtn" type="button" aria-label="戳一下外星同學" onclick="pokeAlien()">
+        <svg class="alien" viewBox="0 0 240 230" aria-hidden="true">
+          <path fill="#f4f7fb" d="M52 230 C54 188 78 172 120 172 C162 172 186 188 188 230Z"/>
+          <path fill="#cfd8e6" d="M120 172 C162 172 186 188 188 230 L146 230 C150 206 140 186 120 172Z"/>
+          <path fill="#79b83f" d="M104 156 H136 V178 L120 190 L104 178Z"/>
+          <path fill="#24407f" d="M112 187 H128 L133 230 H107Z M96 174 L120 190 L144 174 L138 196 L120 188 L102 196Z"/>
+          <path fill="none" stroke="#79b83f" stroke-width="6" stroke-linecap="round" d="M88 26 C82 14 76 10 66 8 M152 26 C158 14 164 10 174 8"/>
+          <circle cx="64" cy="8" r="8" fill="#ffd34d"/><circle cx="176" cy="8" r="8" fill="#ffd34d"/>
+          <path fill="#a5dc5c" d="M120 14 C182 14 212 52 206 92 C201 130 158 168 120 168 C82 168 39 130 34 92 C28 52 58 14 120 14Z"/>
+          <path fill="#84c247" d="M150 18 C192 26 211 58 206 92 C201 130 158 168 120 168 C112 168 104 166 96 163 C150 152 184 104 150 18Z"/>
+          <g fill="#17211d">
+            <ellipse cx="80" cy="90" rx="29" ry="22" transform="rotate(24 80 90)"/>
+            <ellipse cx="160" cy="90" rx="29" ry="22" transform="rotate(-24 160 90)"/>
+          </g>
+          <g class="nice">
+            <g fill="#fff"><circle cx="72" cy="80" r="7"/><circle cx="150" cy="82" r="7"/></g>
+            <g fill="none" stroke="#7a2f1d" stroke-width="5"><circle cx="80" cy="90" r="34"/><circle cx="160" cy="90" r="34"/><path d="M114 86 Q120 81 126 86"/></g>
+            <path fill="none" stroke="#17211d" stroke-width="5" stroke-linecap="round" d="M100 140 Q122 150 146 132 M146 132 L152 136"/>
+          </g>
+          <g class="evil">
+            <g fill="#ff3b2f"><circle cx="82" cy="92" r="7"/><circle cx="158" cy="92" r="7"/></g>
+            <path fill="#17211d" d="M70 128 Q120 146 170 128 Q152 164 120 164 Q88 164 70 128Z"/>
+            <path fill="#f7f5e6" d="M78 132 L86 145 L93 135 L102 149 L110 138 L120 151 L130 138 L138 149 L147 135 L154 145 L162 132 Q120 146 78 132Z"/>
+          </g>
+          <g class="paper">
+            <path fill="#fff" d="M166 150 L222 142 L232 206 L176 214Z"/>
+            <path fill="#d9dfe8" d="M176 214 L232 206 L230 194 Z"/>
+            <text x="199" y="184" text-anchor="middle" transform="rotate(-8 199 184)" font-family="Arial, sans-serif" font-weight="900" font-size="25" fill="#e33d33">100</text>
+            <path fill="none" stroke="#e33d33" stroke-width="3" stroke-linecap="round" d="M182 194 L218 189"/>
+            <ellipse cx="180" cy="209" rx="13" ry="9" fill="#a5dc5c"/>
+          </g>
+        </svg>
+      </button>
     </div>
-    <p class="score">破防次數: <span id="score">0</span></p>
+    <div class="desk">
+      <button class="btn btn-start" id="startBtn" type="button" onclick="startGame()">坐到他旁邊</button>
+      <label class="option"><input type="checkbox" id="calmMode"> 我膽小，關掉突然黑屏的驚嚇畫面</label>
+    </div>
+  </main>
+
+  <main class="container" id="game" hidden>
+    <div class="topbar">
+      <div class="meter-box">
+        <div class="meter-label"><span>地球侵略進度</span><span id="invasion">0%</span></div>
+        <div class="meter"><div id="invasionBar"></div></div>
+      </div>
+      <button class="sound" id="soundBtn" type="button" onclick="toggleSound()">音效：開</button>
+    </div>
+    <div class="scene" id="scene">
+      <div class="facts" id="facts">
+        <p id="progressLabel"></p>
+        <p>破防次數: <strong id="score">0</strong></p>
+        <p>按「是」的人數: <span id="yesCount">0</span></p>
+      </div>
+    </div>
+    <div class="question" id="question" tabindex="-1" aria-live="polite">載入中...</div>
+    <div class="twist" id="twist" aria-live="polite"></div>
+    <div class="answers" id="answers">
+      <button class="btn btn-yes" id="yesBtn" type="button" onclick="handleYes()">是</button>
+      <button class="btn btn-no" id="noBtn" type="button" onclick="handleNo(event)" onpointerenter="noHovered(event)">否</button>
+    </div>
+    <section class="comments" id="comments">
+      <h2>留言區</h2>
+      <p class="offline" id="offline" hidden>現在連不到線上資料庫，所以看不到其他網友的留言和票數。遊戲還是可以玩到最後。</p>
+      <div id="commentList"></div>
+      <div class="comment-form">
+        <input type="text" id="commentInput" placeholder="輸入留言..." aria-label="輸入留言">
+        <button class="btn btn-small" type="button" onclick="addComment()">送出</button>
+      </div>
+    </section>
+  </main>
+
+  <main class="ending" id="ending" hidden>
+    <div class="board" id="endingBoard">
+      <h2 id="endingTitle" tabindex="-1"></h2>
+      <p class="result">你總共破防了 <strong id="endingScore"></strong> 次</p>
+      <p id="endingText"></p>
+      <div class="wounds" id="wounds"></div>
+    </div>
+    <div class="desk"><button class="btn btn-start" type="button" onclick="showCover()">再玩一次</button></div>
+  </main>
+
+  <div class="blackout" id="blackout" role="dialog" aria-modal="true" aria-label="停電了" hidden>
+    <svg viewBox="0 0 400 260" aria-hidden="true">
+      <g class="eye"><path fill="#d9d2b0" d="M40 92 Q95 34 160 104 Q98 134 40 92Z"/><circle cx="104" cy="88" r="21" fill="#a3140f"/><ellipse cx="104" cy="88" rx="5" ry="19"/></g>
+      <g class="eye"><path fill="#d9d2b0" d="M360 92 Q305 34 240 104 Q302 134 360 92Z"/><circle cx="296" cy="88" r="21" fill="#a3140f"/><ellipse cx="296" cy="88" rx="5" ry="19"/></g>
+      <g class="mouth">
+        <path fill="#4d0a0a" d="M50 160 Q200 206 350 160 Q310 256 200 256 Q90 256 50 160Z"/>
+        <path fill="#d9d2b0" d="M50 160 L78 200 L98 173 L124 216 L146 183 L174 224 L200 187 L226 224 L254 183 L276 216 L302 173 L322 200 L350 160 Q200 206 50 160Z"/>
+      </g>
+    </svg>
+    <p id="blackoutText" aria-live="assertive"></p>
+    <button id="blackoutBtn" type="button">假裝沒看到</button>
   </div>
+  <div class="toast" id="toast" role="status" hidden></div>
 
   <script>
     const questions = [
@@ -151,55 +369,571 @@
   "你這週考試很忙？我週末出去玩還是考最高。"
  
     ];
+
+    // 每題一則劇情同學的留言，順序要跟上面的題目一致
+    const classmateComments = [
+      "我完全讀了，但考三十。我們平均起來是一個正常人。",
+      "我也玩了一整個學期，校排也是第一，倒數的。",
+      "我的分數乘以二還是不及格，他到底在兩倍什麼。",
+      "我也打了一整晚遊戲，連遊戲都輸。",
+      "我上課也睡，但我只考上保健室。",
+      "老師也常拿我的作業當範例，叫大家不要這樣寫。",
+      "我補了三年，主要是補習班老闆的房貸。",
+      "我認真準備半年，考試當天睡過頭。",
+      "他放水，我放棄，我們都有放。",
+      "我隨便考考，也考上了明年再來。",
+      "我也剩半小時，因為後面都不會寫。",
+      "老師也說我的答題方式很特別，然後請我媽來學校。",
+      "原來有課本。",
+      "我背的重點也都有考，在別班的考卷。",
+      "他們星球的一個晚上是地球的八個月，不要被騙。",
+      "我的筆記用了十二種顏色，考了十二分。",
+      "我有帶計算機，但它也不知道答案。",
+      "他滑手機，我滑跪。",
+      "我開書了，但書不認識我。",
+      "對，只有你。可以坐下了。",
+      "我不小心寫對一題，不然就零分了。",
+      "我也有印象，印象中我沒看懂。",
+      "需要準備的是心理。",
+      "我猜了二十題，全部避開正確答案，這也是天賦。",
+      "我看的那本漫畫可能沒有教微積分。",
+      "我有聽，每個字都懂，連在一起就變外星語。",
+      "我還在上一個學期。",
+      "我的補習費可以買一台太空船把他送回去。",
+      "一樣的東西我聽兩遍，就有兩倍的不會。",
+      "我信了。老師改了。",
+      "努力不一定會成功，但不努力真的很舒服。",
+      "我也有參加，負責鼓掌。",
+      "我一週內就忘光了，我比較快。",
+      "我的 GPA 跟視力差不多，都要戴眼鏡才看得到。",
+      "我也沒去，結果沒有人發現。",
+      "我的也有上，上了學校的回收車。",
+      "我寫十頁，有八頁是封面跟目錄。",
+      "學長姐已經把他的座位搬到頂樓了。",
+      "我也臨時上台過，是走錯教室。",
+      "需要，我們在討論怎麼把你退選。",
+      "我也快寫完了，去年的。",
+      "太好了，組員終於講了一句人話。",
+      "我輸的不是分數，是血壓。",
+      "我的專題做了一年，目前完成了檔名。",
+      "他說完之後，我考了人生第一個 59。",
+      "我也沒去，老師說想看看我長什麼樣子。",
+      "我這週很忙，忙著原諒他。"
+    ];
+    const classmateNames = ["前座的阿凱", "後座的小魚", "補考常客阿哲", "睡到流口水的班長", "隔壁班的路人"];
+
+    // 特殊按鈕，數字是題目的位置（第一題是 0）
+    // dodge：「否」會逃跑；burst：按「否」會被逼問；countdown：太慢會被外星人代答
+    const twists = { 2: "dodge", 6: "burst", 12: "countdown", 15: "dodge", 19: "burst", 25: "countdown", 31: "dodge", 36: "burst", 42: "countdown" };
+
+    // 恐怖橋段，會插在該位置的題目之前。不計分，也不會存進資料庫
+    const scares = {
+      4: { ask: "你現在是一個人在看螢幕嗎？", yes: "那你後面那位，怎麼一直在點頭？", no: "我知道。我數過了，比你以為的多一個。" },
+      9: { dark: "只是停電而已。地球的電，我先借走了。" },
+      14: { ask: "你睡著以後，我可以進去坐一下嗎？", yes: "謝謝。其實昨天已經坐過了。", no: "沒關係，門本來就沒鎖。", trap: true },
+      21: { dark: "你剛剛生氣的表情，我錄下來了。", face: true },
+      28: { ask: "你現在聽到的呼吸聲，是你自己的嗎？", yes: "那你先停一下，再聽一次。", no: "噓。它發現你在聽了。" },
+      34: { dark: "開始點名。全班四十人，還有體溫的：一人。" },
+      39: { ask: "如果全班只剩你一個是人類，你會發現嗎？", yes: "那你怎麼現在才發現？", no: "很好。繼續寫考卷。", trap: true },
+      45: { dark: "謝謝你的負面情緒。我們到了。", face: true }
+    };
+    const pokeLines = ["別戳，會拉低我的平均。", "你的指紋我收下了。", "你考幾分？算了，我不想知道。", "再戳，我就把你寫進報告。"];
+    const $ = id => document.getElementById(id);
+
     let currentQuestionIndex = 0;
     let score = 0;
-    function listenVotes() {
-      database.ref('votes/' + currentQuestionIndex).on('value', snapshot => {
-        document.getElementById("yesCount").innerText = snapshot.val() || 0;
-      });
+    let brokenBy = [];
+    let locked = false;
+    let horror = null;
+    let seenScares = new Set();
+    let twist = null;
+    let dodgesLeft = 0;
+    let twistTimer = null;
+    let pokes = 0;
+    let refs = [];
+    let comments = [];
+    let reactions = {};
+    let toastTimer = null;
+    const alienBtn = $("alienBtn");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    /* ---------- 音效與動畫 ---------- */
+    let audio = null;
+    let soundOn = true;
+    function tone(type, from, to, seconds, volume) {
+      if (!soundOn) return;
+      try {
+        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+        if (audio.state === "suspended") audio.resume();
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
+        const now = audio.currentTime;
+        osc.type = type;
+        osc.frequency.setValueAtTime(from, now);
+        osc.frequency.exponentialRampToValueAtTime(to, now + seconds);
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + seconds);
+        osc.connect(gain).connect(audio.destination);
+        osc.start();
+        osc.stop(now + seconds);
+      } catch (error) { /* 沒有聲音也要能繼續玩 */ }
     }
-    function listenComments() {
-      database.ref('comments/' + currentQuestionIndex).on('value', snapshot => {
-        const commentList = document.getElementById("commentList");
-        commentList.innerHTML = "";
-        snapshot.forEach(childSnapshot => {
-          let commentDiv = document.createElement("div");
-          commentDiv.className = "comment";
-          commentDiv.innerText = childSnapshot.val();
-          commentList.appendChild(commentDiv);
+    function toggleSound() {
+      soundOn = !soundOn;
+      $("soundBtn").innerText = soundOn ? "音效：開" : "音效：關";
+      if (!soundOn && audio) { audio.close(); audio = null; }
+    }
+    function play(element, name) {
+      element.classList.remove("shake", "bounce", "slide-in");
+      void element.offsetWidth; // 讓動畫可以重新播放
+      element.classList.add(name);
+    }
+    function burst(element, colors) {
+      if (reduceMotion.matches || !element.animate) return;
+      const box = element.getBoundingClientRect();
+      for (let i = 0; i < 14; i++) {
+        const shard = document.createElement("i");
+        shard.className = "shard";
+        shard.style.left = box.left + box.width / 2 + "px";
+        shard.style.top = box.top + box.height / 2 + "px";
+        shard.style.background = colors[i % colors.length];
+        document.body.appendChild(shard);
+        const angle = Math.random() * Math.PI * 2;
+        const distance = 60 + Math.random() * 90;
+        shard.animate([
+          { transform: "none", opacity: 1 },
+          { transform: `translate(${Math.cos(angle) * distance}px, ${Math.sin(angle) * distance}px) rotate(${angle * 200}deg)`, opacity: 0 }
+        ], { duration: 550, easing: "ease-out" }).onfinish = () => shard.remove();
+      }
+    }
+    function toast(text) {
+      $("toast").innerText = text;
+      $("toast").hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => $("toast").hidden = true, 3000);
+    }
+
+    /* ---------- 封面、遊戲、結局 ---------- */
+    function showScreen(id, alienParent) {
+      ["cover", "game", "ending"].forEach(name => $(name).hidden = name !== id);
+      alienParent.id === "scene" ? alienParent.prepend(alienBtn) : alienParent.append(alienBtn);
+      window.scrollTo(0, 0);
+    }
+    function pokeAlien() {
+      play(alienBtn, "shake");
+      tone("square", 520, 260, 0.12, 0.05);
+      const line = pokeLines[pokes++ % pokeLines.length];
+      if (!$("cover").hidden) $("tease").innerText = line;
+      else if (!$("game").hidden && !horror) toast(line);
+    }
+    function updateInvasion() {
+      const percent = Math.round(score / questions.length * 100);
+      $("score").innerText = score;
+      $("invasion").innerText = percent + "%";
+      $("invasionBar").style.width = percent + "%";
+      document.body.dataset.level = percent >= 60 ? 3 : percent >= 35 ? 2 : percent >= 12 ? 1 : 0;
+      return percent;
+    }
+    function startGame() {
+      currentQuestionIndex = 0;
+      score = 0;
+      brokenBy = [];
+      locked = false;
+      seenScares = new Set();
+      updateInvasion();
+      showScreen("game", $("scene"));
+      loadQuestion();
+      $("question").focus({ preventScroll: true });
+    }
+    function showCover() {
+      document.body.dataset.level = 0;
+      $("tease").innerText = "";
+      showScreen("cover", document.querySelector(".cover .board"));
+      $("startBtn").focus({ preventScroll: true });
+    }
+    function showEnding() {
+      stopListening();
+      const percent = updateInvasion();
+      let title = "外星人先破防了";
+      let text = "結論：你的心比黑板還硬。外星同學收集不到負面情緒，哭著問你，為什麼考一百分還是沒有朋友。";
+      if (percent >= 60) {
+        title = "地球淪陷";
+        text = "結論：你是頂級的負面情緒發電機。你的怒氣剛好夠他們發動母艦。好消息是，明天不用考試了。";
+      } else if (percent >= 25) {
+        title = "侵略延期";
+        text = "結論：你嘴上說沒事，其實都記在心裡。負面情緒只夠加熱一個便當。外星同學決定留級一年，繼續坐你旁邊。";
+      }
+      $("endingTitle").innerText = title;
+      $("endingText").innerText = text;
+      $("endingScore").innerText = score;
+      // 從破防的題目裡平均挑最多三句
+      const wounds = $("wounds");
+      wounds.innerHTML = "";
+      if (brokenBy.length) {
+        const heading = document.createElement("p");
+        heading.innerText = "擊穿你的話";
+        wounds.appendChild(heading);
+        const picks = new Set([0, Math.floor(brokenBy.length / 2), brokenBy.length - 1]);
+        picks.forEach(i => {
+          const line = document.createElement("div");
+          line.innerText = questions[brokenBy[i]];
+          wounds.appendChild(line);
         });
+      }
+      showScreen("ending", $("endingBoard"));
+      $("endingTitle").focus({ preventScroll: true });
+    }
+
+    /* ---------- 票數、留言、讚與倒讚 ---------- */
+    // 連不到 Firebase 時的替代品：只把資料留在這一頁，介面跟 Firebase 相同
+    function createLocalDatabase() {
+      const data = {};
+      const listeners = {};
+      const read = path => path.split("/").reduce((node, key) => node == null ? null : node[key] ?? null, data);
+      const write = (path, value) => {
+        const keys = path.split("/");
+        const last = keys.pop();
+        keys.reduce((node, key) => node[key] = node[key] || {}, data)[last] = value;
+        Object.keys(listeners).forEach(name => listeners[name](snapshot(name)));
+      };
+      const snapshot = path => ({
+        val: () => read(path),
+        forEach: callback => Object.entries(read(path) || {}).forEach(([key, value]) => callback({ key, val: () => value }))
+      });
+      return {
+        ref: path => ({
+          on: (event, callback) => { listeners[path] = callback; callback(snapshot(path)); },
+          off: () => { delete listeners[path]; },
+          transaction: update => write(path, update(read(path))),
+          push: value => write(path + "/local" + Date.now(), value)
+        })
+      };
+    }
+    let online = Boolean(database);
+    let connectTimer = null;
+    if (!online) database = createLocalDatabase();
+    $("offline").hidden = online;
+    // 換題前先停止接收上一題的更新，避免票數和留言混到別題
+    function stopListening() {
+      clearTimeout(connectTimer);
+      refs.forEach(ref => ref.off());
+      refs = [];
+    }
+    function listen(path, callback) {
+      const ref = database.ref(path + '/' + currentQuestionIndex);
+      refs.push(ref);
+      ref.on('value', snapshot => {
+        if (online) {
+          clearTimeout(connectTimer);
+          $("offline").hidden = true;
+        }
+        callback(snapshot);
+      }, () => {
+        // reactions 沒開放讀取時，留言仍然正常，不必顯示離線
+        if (path !== 'reactions') $("offline").hidden = false;
       });
     }
-    function loadQuestion() {
-      document.getElementById("question").innerText = questions[currentQuestionIndex];
-      listenVotes();
-      listenComments();
+    function listenAll() {
+      stopListening();
+      comments = [];
+      reactions = {};
+      $("yesCount").innerText = 0;
+      renderComments();
+      clearTimeout(connectTimer);
+      if (online) connectTimer = setTimeout(() => $("offline").hidden = false, 6000);
+      listen('votes', snapshot => $("yesCount").innerText = snapshot.val() || 0);
+      listen('comments', snapshot => {
+        comments = [];
+        snapshot.forEach(child => { comments.push({ id: child.key, text: child.val() }); });
+        renderComments();
+      });
+      listen('reactions', snapshot => {
+        reactions = snapshot.val() || {};
+        renderComments();
+      });
     }
-    function handleYes() {
-      score++;
-      document.getElementById("score").innerText = score;
-      database.ref('votes/' + currentQuestionIndex).transaction(count => (count || 0) + 1);
-      nextQuestion();
+
+    // 記住這個瀏覽器按過的讚，避免同一人重複按
+    let myReactions = {};
+    try { myReactions = JSON.parse(localStorage.getItem("smash-u-reactions")) || {}; } catch (error) { /* 無法讀取就從空的開始 */ }
+    function setMyReaction(key, kind) {
+      if (kind) myReactions[key] = kind;
+      else delete myReactions[key];
+      try { localStorage.setItem("smash-u-reactions", JSON.stringify(myReactions)); } catch (error) { /* 無痕模式可能不能存 */ }
+    }
+    function renderComments() {
+      const list = $("commentList");
+      const focused = document.activeElement && document.activeElement.dataset.react;
+      list.innerHTML = "";
+      const npc = {
+        id: "classmate",
+        text: classmateComments[currentQuestionIndex],
+        who: classmateNames[currentQuestionIndex % classmateNames.length] + "（劇情角色）"
+      };
+      [npc, ...comments].forEach(comment => {
+        const box = document.createElement("div");
+        box.className = "comment";
+        if (comment.who) {
+          const who = document.createElement("p");
+          who.className = "who";
+          who.innerText = comment.who;
+          box.appendChild(who);
+        }
+        const text = document.createElement("p");
+        text.innerText = comment.text;
+        box.appendChild(text);
+        const row = document.createElement("div");
+        row.className = "reactions";
+        const counts = reactions[comment.id] || {};
+        [["up", "讚"], ["down", "倒讚"]].forEach(([kind, label]) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "react " + kind;
+          button.dataset.react = comment.id + kind;
+          button.setAttribute("aria-label", `${label}，目前 ${counts[kind] || 0}`);
+          button.setAttribute("aria-pressed", myReactions[currentQuestionIndex + "/" + comment.id] === kind);
+          button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h4v10H3z M7 11l4-8c2 0 3 1 3 3l-1 4h6c1.500 0 2.300 1 2 2.500l-1.500 6.500c-.3 1.200-1 2-2.500 2H7z"/></svg><span></span>';
+          button.querySelector("span").innerText = counts[kind] || 0;
+          button.onclick = () => react(comment.id, kind);
+          row.appendChild(button);
+        });
+        box.appendChild(row);
+        list.appendChild(box);
+      });
+      if (focused) {
+        const again = [...list.querySelectorAll("[data-react]")].find(b => b.dataset.react === focused);
+        if (again) again.focus({ preventScroll: true });
+      }
+    }
+    // 再按一次同一個會收回，按另一個會改票
+    function react(commentId, kind) {
+      const key = currentQuestionIndex + "/" + commentId;
+      const before = myReactions[key] || null;
+      const after = before === kind ? null : kind;
+      const add = (which, amount) => database.ref(`reactions/${key}/${which}`).transaction(
+        count => Math.max(0, (count || 0) + amount),
+        error => {
+          if (!error) return;
+          setMyReaction(key, before);
+          renderComments();
+          toast("這次沒有存成功，請再試一次");
+        });
+      setMyReaction(key, after);
+      tone("sine", kind === "up" ? 500 : 300, kind === "up" ? 800 : 160, 0.12, 0.06);
+      if (before) add(before, -1);
+      if (after) add(after, 1);
+      renderComments();
+    }
+    function addComment() {
+      let commentInput = $("commentInput");
+      let commentText = commentInput.value.trim();
+      if (commentText) {
+        database.ref('comments/' + currentQuestionIndex).push(commentText, error => {
+          if (error) toast("留言沒有送出成功，請再試一次");
+        });
+        commentInput.value = "";
+      }
+    }
+
+    /* ---------- 出題 ---------- */
+    function loadQuestion() {
+      clearTwist();
+      const scare = scares[currentQuestionIndex];
+      if (scare && !seenScares.has(currentQuestionIndex)) {
+        seenScares.add(currentQuestionIndex);
+        if (scare.ask) return showHorrorQuestion(scare);
+        if (!$("calmMode").checked) return showBlackout(scare);
+      }
+      setHorror(null);
+      $("question").innerText = questions[currentQuestionIndex];
+      play($("question"), "slide-in");
+      $("progressLabel").innerText = `第 ${currentQuestionIndex + 1} 句，共 ${questions.length} 句`;
+      listenAll();
+      startTwist(twists[currentQuestionIndex]);
+    }
+    function setHorror(scare) {
+      horror = scare;
+      document.body.classList.toggle("horror", Boolean(scare));
+      $("comments").hidden = Boolean(scare);
+      $("facts").style.visibility = scare ? "hidden" : "";
+    }
+    function showHorrorQuestion(scare) {
+      stopListening();
+      setHorror(scare);
+      $("question").innerText = scare.ask;
+      play($("question"), "slide-in");
+      tone("sawtooth", 70, 45, 2, 0.12);
+    }
+    function answerHorror(isYes) {
+      if (locked) return;
+      locked = true;
+      if (!isYes && horror.trap) $("noBtn").innerText = "是";
+      $("question").innerText = isYes ? horror.yes : horror.no;
+      play(alienBtn, "shake");
+      tone("sawtooth", 110, 38, 1.6, 0.14);
+      setTimeout(() => {
+        locked = false;
+        $("noBtn").innerText = "否";
+        loadQuestion();
+      }, 2600);
+    }
+    // 先全黑，再出現眼睛，最後才能按按鈕離開。刻意不做快速閃爍，避免引發光敏感不適
+    function showBlackout(scare) {
+      stopListening();
+      const box = $("blackout");
+      const button = $("blackoutBtn");
+      box.className = "blackout";
+      button.classList.remove("ready");
+      $("blackoutText").innerText = "";
+      $("game").inert = true;
+      box.hidden = false;
+      tone("square", 160, 30, 0.35, 0.1);
+      setTimeout(() => {
+        box.classList.add("awake");
+        tone("sawtooth", 48, 60, 2.4, 0.14);
+      }, 1500);
+      setTimeout(() => {
+        if (scare.face) {
+          box.classList.add("face");
+          tone("sawtooth", 900, 240, 0.9, 0.2);
+          if (navigator.vibrate) navigator.vibrate(200);
+        }
+        $("blackoutText").innerText = scare.dark;
+      }, 2900);
+      setTimeout(() => {
+        button.classList.add("ready");
+        button.focus();
+      }, 4000);
+      button.onclick = () => {
+        box.hidden = true;
+        $("game").inert = false;
+        loadQuestion();
+        $("question").focus({ preventScroll: true });
+      };
+    }
+
+    /* ---------- 會搗蛋的按鈕 ---------- */
+    function clearTwist() {
+      clearInterval(twistTimer);
+      twist = null;
+      dodgesLeft = 0;
+      $("twist").innerHTML = "";
+      $("noBtn").classList.remove("dodging");
+      document.querySelectorAll(".extra").forEach(button => button.remove());
+    }
+    function twistMeter(text) {
+      $("twist").innerHTML = '<span></span><div class="meter"><div></div></div>';
+      $("twist").querySelector("span").innerText = text;
+      return $("twist").querySelector(".meter div");
+    }
+    function startTwist(name) {
+      twist = name || null;
+      if (twist === "dodge") dodgesLeft = 3;
+      if (twist === "countdown") {
+        const total = 10000;
+        let left = total;
+        const bar = twistMeter("十秒內不回答，我就幫你按「是」");
+        bar.style.width = "100%";
+        twistTimer = setInterval(() => {
+          // 切到別的分頁或正在打留言時先暫停
+          if (document.hidden || locked || document.activeElement === $("commentInput")) return;
+          left -= 100;
+          bar.style.width = left / total * 100 + "%";
+          if (left <= 0) handleYes(true);
+        }, 100);
+      }
+    }
+    function dodge() {
+      const button = $("noBtn");
+      const step = 3 - dodgesLeft--;
+      const width = button.offsetWidth;
+      const spots = [[-width * 0.55, 74, -8], [-width * 0.9, 128, 7], [-10, 96, -5]];
+      const [x, y, r] = spots[step];
+      button.style.setProperty("--dx", x + "px");
+      button.style.setProperty("--dy", y + "px");
+      button.style.setProperty("--dr", r + "deg");
+      button.classList.add("dodging");
+      $("twist").innerText = ["「否」不想被你按", "它跑得比你寫考卷還快", "好啦，它累了，給你按"][step];
+      tone("square", 300, 900, 0.12, 0.05);
+    }
+    function noHovered(event) {
+      if (event.pointerType === "mouse" && dodgesLeft > 0 && !locked && !horror) dodge();
+    }
+    function pressure() {
+      locked = true;
+      twist = null;
+      const bar = twistMeter("真的沒破防？我感覺到你在忍");
+      const start = Date.now();
+      play($("question"), "shake");
+      twistTimer = setInterval(() => {
+        const part = Math.min(1, (Date.now() - start) / 1600);
+        bar.style.width = part * 100 + "%";
+        if (part < 1) return;
+        clearInterval(twistTimer);
+        locked = false;
+        $("twist").querySelector("span").innerText = "忍不住了吧，說實話";
+        const extra = document.createElement("button");
+        extra.type = "button";
+        extra.className = "btn extra";
+        extra.innerText = "好啦，其實我超破防";
+        extra.onclick = () => handleYes();
+        $("answers").appendChild(extra);
+        burst(extra, ["#ffd34d", "#e33d33", "#f7f5e6"]);
+        tone("square", 200, 700, 0.25, 0.07);
+      }, 50);
+    }
+
+    /* ---------- 作答 ---------- */
+    // 播完按鈕回饋才換題，期間忽略連點
+    function answer(button, feedback) {
+      locked = true;
+      clearInterval(twistTimer);
+      button.classList.add("pressed");
+      feedback();
+      setTimeout(() => {
+        button.classList.remove("pressed");
+        locked = false;
+        nextQuestion();
+      }, 420);
+    }
+    // 外星人代答時只加破防次數，不算進網友的票數
+    function handleYes(byAlien) {
+      if (horror) return answerHorror(true);
+      if (locked) return;
+      const button = $("yesBtn");
+      answer(button, () => {
+        score++;
+        brokenBy.push(currentQuestionIndex);
+        updateInvasion();
+        play($("question"), "shake");
+        play(alienBtn, "bounce");
+        play($("score"), "bounce");
+        burst(button, ["#e33d33", "#ffd34d", "#f7f5e6"]);
+        tone("sawtooth", 240, 70, 0.3, 0.09);
+        if (navigator.vibrate) navigator.vibrate(60);
+        if (!byAlien) database.ref('votes/' + currentQuestionIndex).transaction(count => (count || 0) + 1);
+      });
+    }
+    function handleNo(event) {
+      if (horror) return answerHorror(false);
+      if (locked) return;
+      // detail 為 0 代表用鍵盤按，不逃跑
+      if (dodgesLeft > 0 && event.detail !== 0) return dodge();
+      if (twist === "burst") return pressure();
+      answer($("noBtn"), () => {
+        play(alienBtn, "shake");
+        tone("sine", 420, 620, 0.15, 0.07);
+      });
     }
     function nextQuestion() {
       currentQuestionIndex++;
       if (currentQuestionIndex >= questions.length) {
-        alert("遊戲結束！你的破防次數: " + score);
-        currentQuestionIndex = 0;
-        score = 0;
-        document.getElementById("score").innerText = score;
+        clearTwist();
+        showEnding();
+        return;
       }
       loadQuestion();
     }
-    function addComment() {
-      let commentInput = document.getElementById("commentInput");
-      let commentText = commentInput.value.trim();
-      if (commentText) {
-        database.ref('comments/' + currentQuestionIndex).push(commentText);
-        commentInput.value = "";
-      }
-    }
-    window.onload = loadQuestion;
   </script>
 </body>
 </html>
