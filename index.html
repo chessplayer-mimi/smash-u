@@ -219,6 +219,9 @@
     .art { display: block; width: 100%; height: auto; border-radius: 14px; }
     .ending-no { margin: 0 0 6px !important; font-weight: 700; color: var(--yellow); }
     #endingTitle { outline: none; }
+    .board .ending-stats { margin-top: 0; font-weight: 700; color: var(--yellow); }
+    .ending-stats:empty { display: none; }
+    .gallery .rate { margin-top: 4px; font-weight: 700; color: var(--yellow); }
     .next-hint { max-width: 480px; }
     dialog { width: min(720px, calc(100vw - 24px)); max-height: calc(100vh - 32px); padding: 22px 20px; overflow-y: auto; background: var(--board-deep); color: var(--chalk); border: 0; border-radius: 20px; }
     dialog::backdrop { background: rgba(0, 0, 0, .65); }
@@ -397,6 +400,7 @@
       <h2 id="endingTitle" tabindex="-1"></h2>
       <p class="result">你總共破防了 <strong id="endingScore"></strong> 次</p>
       <p id="endingText"></p>
+      <p class="ending-stats" id="endingStats" aria-live="polite"></p>
       <section class="chart" id="chart" aria-labelledby="chartTitle">
         <h3 id="chartTitle"></h3>
         <p id="chartText"></p>
@@ -782,8 +786,8 @@
     }
 
     /* ---------- 存檔 ---------- */
-    // current 是進行中的進度，chapters 是每一章開頭的狀態，found 是解鎖過的結局
-    let save = { current: null, chapters: {}, found: [] };
+    // current 是進行中的進度，chapters 是每一章開頭的狀態，found 是解鎖過的結局，counted 是已經算進全體統計的
+    let save = { current: null, chapters: {}, found: [], counted: [] };
     try { save = { ...save, ...JSON.parse(localStorage.getItem("smash-u-save")) }; } catch (error) { /* 無法讀取就從空的開始 */ }
     function writeSave() {
       try { localStorage.setItem("smash-u-save", JSON.stringify(save)); } catch (error) { /* 無痕模式可能不能存 */ }
@@ -876,8 +880,52 @@
       });
     }
 
+    /* ---------- 全體玩家的結局統計 ---------- */
+    // Firebase 的 endings/<結局 id> 是解過的人數，endings/players 是至少解過一個結局的人數
+    // 每個瀏覽器對每個結局只算一次。新增結局時，Firebase 規則也要加上它的 id
+    let endingStats = null; // 讀不到時維持 null，畫面就不顯示統計
+    const counting = new Set();
+    function listenEndingStats() {
+      if (!online) return;
+      database.ref("endings").on("value", snapshot => {
+        const first = !endingStats;
+        endingStats = snapshot.val() || {};
+        renderEndingStats();
+        if ($("galleryDialog").open) renderGallery();
+        if (first) countEndings();
+      }, () => { endingStats = null; });
+    }
+    // 沒存成功的不記進 counted，下次會再補算
+    function countEndings() {
+      if (!endingStats || !save.found.length) return;
+      ["players", ...save.found].filter(key => !save.counted.includes(key) && !counting.has(key)).forEach(key => {
+        counting.add(key);
+        database.ref("endings/" + key).transaction(count => (count || 0) + 1, (error, committed) => {
+          counting.delete(key);
+          if (error || !committed) return;
+          save.counted.push(key);
+          writeSave();
+        });
+      });
+    }
+    function endingRate(id) {
+      const count = endingStats && endingStats[id] || 0;
+      const players = Math.max(count, endingStats && endingStats.players || 0);
+      const percent = players ? count / players * 100 : 0;
+      return { count, players, percent: percent > 0 && percent < 1 ? "不到 1%" : Math.round(percent) + "%" };
+    }
+    function renderEndingStats() {
+      const id = document.body.dataset.ending;
+      const { count, percent } = endingRate(id);
+      $("endingStats").innerText = !id || !count ? "" : count === 1 ? "你是第一個走到這個結局的玩家" : `${percent} 的玩家走到過這個結局，共 ${count} 人`;
+    }
+
     /* ---------- 結局圖鑑、選擇章節 ---------- */
     function openGallery() {
+      renderGallery();
+      $("galleryDialog").showModal();
+    }
+    function renderGallery() {
       $("galleryTitle").innerText = `結局圖鑑 ${save.found.length}/${endings.length}`;
       $("galleryList").innerHTML = "";
       [...endings].sort((a, b) => a.no - b.no).forEach(ending => {
@@ -886,9 +934,15 @@
         item.innerHTML = (found ? drawArt(ending.id) : '<div class="locked" aria-hidden="true">?</div>') + "<h3></h3><p></p>";
         item.querySelector("h3").innerText = `${ending.no}. ${found ? ending.title : "還沒解鎖"}`;
         item.querySelector("p").innerText = found ? ending.text : "提示：" + ending.hint;
+        const { count, players, percent } = endingRate(ending.id);
+        if (players) {
+          const rate = document.createElement("p");
+          rate.className = "rate";
+          rate.innerText = count ? `${percent} 的玩家解過，共 ${count} 人` : "還沒有人解過";
+          item.appendChild(rate);
+        }
         $("galleryList").appendChild(item);
       });
-      $("galleryDialog").showModal();
     }
     function openChapters() {
       $("chapterList").innerHTML = "";
@@ -972,6 +1026,8 @@
       $("endingNo").innerText = `結局 ${ending.no}/${endings.length}${isNew ? "，新解鎖" : ""}`;
       $("endingTitle").innerText = ending.title;
       $("endingText").innerText = ending.text;
+      countEndings();
+      renderEndingStats();
       const missing = endings.filter(item => !save.found.includes(item.id));
       $("nextHint").innerText = missing.length
         ? `已解鎖 ${save.found.length} 個結局。下一個的提示：${missing[Math.floor(Math.random() * missing.length)].hint}`
@@ -1596,6 +1652,7 @@
       advance();
     }
     listenAllComments();
+    listenEndingStats();
     updateMenu();
     setInterval(launchBullet, 250);
   </script>
