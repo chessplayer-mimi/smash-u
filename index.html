@@ -249,7 +249,7 @@
     @keyframes open-eye { from { transform: scaleY(.02); } }
     @keyframes lunge { from { transform: scale(.35); } to { transform: scale(1.12); } }
 
-    .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 30; width: max-content; max-width: 90vw; padding: 12px 18px; background: var(--ink); color: #fff; border-radius: 10px; font-size: 15px; }
+    .toast { pointer-events: none; position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 30; width: max-content; max-width: 90vw; padding: 12px 18px; background: var(--ink); color: #fff; border-radius: 10px; font-size: 15px; }
     .shard { position: fixed; width: 14px; height: 14px; margin: -7px; pointer-events: none; z-index: 5; clip-path: polygon(50% 0, 100% 80%, 15% 100%); }
     .shake { animation: shake .35s; }
     .bounce { animation: bounce .35s; }
@@ -677,7 +677,7 @@
       };
       return {
         title: "又見面了",
-        text: last + "「你是不是為了解結局，才再次跟我見面的？」",
+        text: last + "「你是不是為了解結局，\n才再次跟我見面的？」",
         choices: [
           { label: "對，我就是來解結局的", reply: "「至少你誠實。」\n他把椅子拉遠了兩公分。\n「下次可以先騙我一下。」" },
           { label: "不是，我是來找你的", reply: "他的天線抖了一下。\n「你的心跳說你在說謊。」\n「但我可以假裝沒聽到。」" },
