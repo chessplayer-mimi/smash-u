@@ -401,7 +401,7 @@
         <h3 id="chartTitle"></h3>
         <p id="chartText"></p>
         <ul id="chartRows"></ul>
-        <p class="note">長條是每一類題目中，你按「是」的比例。</p>
+        <p class="note">長條是你回答過的每一類題目中，你按「是」的比例。</p>
       </section>
       <div class="wounds" id="wounds"></div>
       <p class="next-hint" id="nextHint"></p>
@@ -643,26 +643,36 @@
       { label: "回你的星球去", kind: false, reply: "「好。」\n他把椅子靠進去，靠得很整齊。" }
     ] };
 
-    // 結局由上往下檢查，第一個符合的就是這一輪的結局。最後三個只看破防比例，一定會有一個符合
+    // 結局由上往下檢查，第一個符合的就是這一輪的結局。最後三個只看破防次數，一定會有一個符合
     // no 是圖鑑編號，hint 是還沒解鎖時的提示
+    // 有 omen 的結局條件一達成就會提早出現，omen 是出現前的劇情。玩家也可以選擇繼續玩
+    // 「明天見」和「空座位」靠提早出現的最後一題觸發，見 finaleEarlyAt
+    const fallenAt = 25;       // 破防幾次，侵略進度會滿
+    const finaleEarlyAt = 43;  // 前三次選擇都一樣時，母艦會在這一題之前就來
     const endings = [
-      { id: "overload", no: 10, title: "負面情緒過載", bg: "#5a2410", when: run => run.score === questions.length, hint: "如果每一句都破防呢？",
-        text: "你句句破防，一句都沒放過。母艦的情緒槽設計上限是一個班，你一個人就把它撐爆了。地球得救，但是沒有人敢坐你旁邊。" },
-      { id: "kin", no: 9, title: "你才是外星人", bg: "#263a52", when: run => run.score === 0, hint: "真的有人可以一句都不破防嗎？",
+      { id: "overload", no: 10, title: "負面情緒過載", bg: "#5a2410", when: run => run.yesBest >= 12, hint: "如果連續十二句都破防呢？",
+        omen: "母艦的警報響了。\n「情緒槽即將溢出，請那位同學冷靜。」\n全班都轉頭看你。",
+        text: "你一句接一句地破防，中間沒有喘過一口氣。母艦的情緒槽設計上限是一個班，你一個人就把它撐爆了。地球得救，但是沒有人敢坐你旁邊。" },
+      { id: "kin", no: 9, title: "你才是外星人", bg: "#263a52", when: run => run.noBest >= 20, hint: "真的有人可以連續二十句都不破防嗎？",
+        omen: "他停下來，把你的脈搏量了三次。\n「二十句了，你一點感覺都沒有？」\n他的天線慢慢指向你。",
         text: "沒有任何地球人能聽完這些話還心如止水。他盯著你看了很久，然後壓低聲音：「學長，你也是總部派來的？」" },
-      { id: "friend", no: 8, title: "明天見", bg: "#7a4a2c", when: run => run.kind === 4 && run.percent < 40, hint: "他嘴很壞，可是他好像沒有朋友。別太生氣，也別把他推開。",
+      { id: "friend", no: 8, title: "明天見", bg: "#7a4a2c", when: run => run.kind === 4 && run.score < fallenAt, hint: "他嘴很壞，可是他好像沒有朋友。別太生氣，也別把他推開。",
         text: "母艦等了一整晚，最後自己飛走了。隔天他準時坐下，一樣考一百分。「你考幾分？」他停了一下。「⋯⋯沒關係，我教你。」" },
       { id: "empty", no: 7, title: "空座位", bg: "#39434a", when: run => run.cold === 4, hint: "每一次都把他推開。",
         text: "他走了，侵略取消了，教室變得很安靜。你打開他的抽屜，裡面有一張一百分的考卷。姓名那一欄，寫的是你。" },
-      { id: "replaced", no: 6, title: "代打人生", bg: "#3d2b4f", when: run => run.byAlien >= 3, hint: "有些題目你不回答，他很樂意代勞。每一次都讓給他吧。",
+      { id: "replaced", no: 6, title: "代打人生", bg: "#3d2b4f", when: run => run.byAlien >= 3, hint: "有些題目你不回答，他很樂意代勞。讓給他三次吧。",
+        omen: "點名的時候，他幫你喊了「到」。\n沒有人覺得奇怪。\n連你自己都差點覺得，那就是你。",
         text: "你一直不回答，他就一直替你回答。先是考卷，再來是點名，最後是晚餐。你媽說，你最近變得好優秀。" },
       { id: "door", no: 5, title: "它坐下來了", bg: "#1a0c10", when: run => run.invites >= horrorTotal, hint: "教室變暗時別怕它。請它幫忙，讓它進門，跟它聊電風扇，再說你也不是人類。",
+        omen: "教室的門自己開了。\n外星同學往旁邊挪了一個位子。\n不是為了你。",
         text: "外星同學突然不敢講話了。他看著你背後，天線抖個不停。「那個⋯⋯不是我們的人。」" },
       { id: "netizen", no: 4, title: "鄉民起義", bg: "#1f4a63", when: run => run.liked.length >= 10, hint: "一個人很難贏。點停飄過的彈幕，幫十則不同的留言按讚。",
+        omen: "他的手機一直震動。\n「為什麼我有九萬九千則通知？」\n窗外的母艦開始冒煙。",
         text: "你按的讚讓留言衝上熱門。十萬則酸言酸語湧進母艦的信箱，艦長看到第三則就哭了，下令全軍撤退。" },
-      { id: "fallen", no: 3, title: "地球淪陷", bg: "#551c27", when: run => run.percent >= 60, hint: "超過六成的話都讓你破防。",
+      { id: "fallen", no: 3, title: "地球淪陷", bg: "#551c27", when: run => run.score >= fallenAt, hint: "讓地球侵略進度衝到 100%。",
+        omen: "地球侵略進度：100%。\n他闔上課本，對窗外點了點頭。\n「謝謝你，收集完了。」",
         text: "你是頂級的負面情緒發電機。你的怒氣剛好夠他們發動母艦。好消息是，明天不用考試了。" },
-      { id: "delayed", no: 2, title: "侵略延期", bg: "#4a4630", when: run => run.percent >= 25, hint: "嘴上說沒事，其實有幾句記在心裡。",
+      { id: "delayed", no: 2, title: "侵略延期", bg: "#4a4630", when: run => run.rate >= 0.25, hint: "嘴上說沒事，其實有幾句記在心裡。",
         text: "你嘴上說沒事，其實都記在心裡。負面情緒只夠加熱一個便當。外星同學決定留級一年，繼續坐你旁邊。" },
       { id: "cry", no: 1, title: "外星人先破防了", bg: "#1f5a45", when: () => true, hint: "比他更沉得住氣。",
         text: "你的心比黑板還硬。外星同學收集不到負面情緒，哭著問你，為什麼考一百分還是沒有朋友。" }
@@ -709,7 +719,7 @@
     let commentsBlocked = false;
     let reactions = {};
     let toastTimer = null;
-    const newRun = () => ({ kind: 0, cold: 0, byAlien: 0, liked: [], seenStories: [] });
+    const newRun = () => ({ kind: 0, cold: 0, byAlien: 0, liked: [], seenStories: [], yesStreak: 0, noStreak: 0, yesBest: 0, noBest: 0, declined: [] });
     let run = newRun(); // 這一輪影響結局的行為
     const horrorTotal = Object.values(scares).filter(scare => scare.ask).length;
     const alienBtn = $("alienBtn");
@@ -797,27 +807,47 @@
     /* ---------- 章節劇情 ---------- */
     // 決定接下來是劇情、題目還是結局
     function advance() {
-      const done = currentQuestionIndex >= questions.length;
+      if (run.seenStories.includes("end")) return showEnding();
+      const facts = endingFacts();
+      const early = endings.find(ending => ending.omen && !run.declined.includes(ending.id) && ending.when(facts));
+      if (early) return showEarly(early);
+      const done = currentQuestionIndex >= questions.length
+        || currentQuestionIndex >= finaleEarlyAt && (run.kind === 3 || run.cold === 3);
       const at = done ? "end" : currentQuestionIndex;
       const story = done ? finale : stories.find(item => item.at === at);
       if (story && !run.seenStories.includes(at)) return showStory(story, at);
-      if (done) return showEnding();
       if ($("game").hidden) {
         showScreen("game", $("scene"));
         loadQuestion();
         $("question").focus({ preventScroll: true });
       } else loadQuestion();
     }
-    function showStory(story, at) {
+    function showStoryPage(title, text) {
       stopListening();
       clearTwist();
       setHorror(null);
-      save.current = snapshotRun();
-      save.chapters[at] = save.current;
       writeSave();
       showScreen("story", $("storyAlien"));
-      $("storyTitle").innerText = story.title;
-      $("storyText").innerText = story.text;
+      $("storyTitle").innerText = title;
+      $("storyText").innerText = text;
+    }
+    // 結局條件提早達成。選擇繼續的話，這一輪不會再問同一個結局
+    function showEarly(ending) {
+      save.current = snapshotRun();
+      showStoryPage("好像不太對勁", ending.omen);
+      storyButtons([
+        ["看看會發生什麼事", () => showEnding(ending)],
+        ["先不要，我還想繼續上課", () => {
+          run.declined.push(ending.id);
+          advance();
+        }]
+      ]);
+      $("storyTitle").focus({ preventScroll: true });
+    }
+    function showStory(story, at) {
+      save.current = snapshotRun();
+      save.chapters[at] = save.current;
+      showStoryPage(story.title, story.text);
       const leave = () => {
         run.seenStories.push(at);
         advance();
@@ -896,12 +926,11 @@
       else if (!$("game").hidden && !horror) toast(line);
     }
     function updateInvasion() {
-      const percent = Math.round(score / questions.length * 100);
+      const percent = Math.min(100, Math.round(score / fallenAt * 100));
       $("score").innerText = score;
       $("invasion").innerText = percent + "%";
       $("invasionBar").style.width = percent + "%";
       document.body.dataset.level = percent >= 60 ? 3 : percent >= 35 ? 2 : percent >= 12 ? 1 : 0;
-      return percent;
     }
     function startGame() {
       currentQuestionIndex = 0;
@@ -922,11 +951,17 @@
       showScreen("cover", document.querySelector(".cover .board"));
       $(save.current ? "continueBtn" : "startBtn").focus({ preventScroll: true });
     }
-    function showEnding() {
-      stopListening();
-      const percent = updateInvasion();
+    // 判斷結局用的資料。currentQuestionIndex 剛好等於已經回答的題數
+    function endingFacts() {
       const invites = horrorAnswers.filter(answer => answer.invite).length;
-      const ending = endings.find(item => item.when({ ...run, score, percent, invites }));
+      return { ...run, score, invites, rate: score / Math.max(1, currentQuestionIndex) };
+    }
+    // 不指定結局時，照順序挑第一個符合的
+    function showEnding(ending) {
+      stopListening();
+      updateInvasion();
+      const facts = endingFacts();
+      ending = ending || endings.find(item => item.when(facts));
       const isNew = !save.found.includes(ending.id);
       if (isNew) save.found.push(ending.id);
       save.current = null;
@@ -962,11 +997,13 @@
     }
 
     // 各類題數不同，所以用比例排名，不用次數
+    // 提早結局時，只算已經回答過的題目
     function renderChart() {
       const rows = categories.map(category => {
-        const count = category.questions.filter(index => brokenBy.includes(index)).length;
-        return { ...category, count, rate: count / category.questions.length };
-      }).sort((a, b) => b.rate - a.rate);
+        const asked = category.questions.filter(index => index < currentQuestionIndex);
+        const count = asked.filter(index => brokenBy.includes(index)).length;
+        return { ...category, questions: asked, count, rate: count / asked.length };
+      }).filter(row => row.questions.length).sort((a, b) => b.rate - a.rate);
       const top = rows.filter(row => row.count && row.rate === rows[0].rate);
       const names = top.map(row => `「${row.name}」`).join("和");
       if (!top.length) {
@@ -1393,7 +1430,7 @@
       tone("sawtooth", 110, 38, 1.6, 0.14);
       setTimeout(() => {
         locked = false;
-        loadQuestion();
+        advance();
       }, 2800);
     }
     // 先全黑，再出現眼睛，最後才能按按鈕離開。刻意不做快速閃爍，避免引發光敏感不適
@@ -1523,6 +1560,8 @@
       answer(button, () => {
         score++;
         brokenBy.push(currentQuestionIndex);
+        run.noStreak = 0;
+        run.yesBest = Math.max(run.yesBest, ++run.yesStreak);
         updateInvasion();
         play($("bubble"), "shake");
         play(alienBtn, "bounce");
@@ -1545,6 +1584,8 @@
       if (dodgesLeft > 0 && event.detail !== 0) return dodge();
       if (twist === "burst") return pressure();
       answer($("noBtn"), () => {
+        run.yesStreak = 0;
+        run.noBest = Math.max(run.noBest, ++run.noStreak);
         play(alienBtn, "shake");
         tone("sine", 420, 620, 0.15, 0.07);
       });
