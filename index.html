@@ -5,68 +5,167 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>你破防了嗎</title>
   <style>
+    :root {
+      color-scheme: light;
+      --yellow: #ffd02e;
+      --ink: #1d1a26;
+      --red: #e8352e;
+      --red-dark: #a81d1a;
+      --blue: #2b59d9;
+      --blue-dark: #183a9c;
+    }
+    * { box-sizing: border-box; min-width: 0; }
+    [hidden] { display: none !important; }
     body {
-      font-family: Arial, sans-serif;
-      text-align: center;
-      background-color: #f4f4f4;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      color: var(--ink);
+      background-color: var(--yellow);
       margin: 0;
-      padding: 20px;
+      min-height: 100vh;
+      min-height: 100svh;
+      overflow-x: hidden;
     }
-    .container {
-      max-width: 600px;
-      background: white;
-      padding: 20px;
-      border-radius: 10px;
-      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-      margin: auto;
+    button, input { font: inherit; color: inherit; }
+    :focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+
+    /* 封面 */
+    .cover {
+      min-height: 100vh;
+      min-height: 100svh;
+      padding: 24px 20px 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: linear-gradient(170deg, var(--yellow) 0 58%, #ffb81f 58.1%);
     }
+    .cover h1 {
+      font-size: clamp(46px, 14vw, 84px);
+      font-weight: 900;
+      line-height: 1.1;
+      margin: 14px 0 8px;
+    }
+    .cover p { text-wrap: balance; font-size: 18px; line-height: 1.6; margin: 0 0 24px; }
+    .shield-btn {
+      background: none;
+      border: 0;
+      padding: 0;
+      border-radius: 24px;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .shield { display: block; width: 100%; height: auto; overflow: visible; }
+    .cover .shield-btn { width: min(64vw, 38vh, 300px); transition: transform .2s; }
+    .cover .shield-btn:hover { transform: rotate(-3deg) scale(1.03); }
+    .crack {
+      fill: none;
+      stroke: var(--ink);
+      stroke-width: 5;
+      stroke-linejoin: bevel;
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+      visibility: hidden;
+      transition: stroke-dashoffset .3s ease-out;
+    }
+    .crack.on { stroke-dashoffset: 0; visibility: visible; }
+
+    /* 立體按鈕：滑過浮起、按下沉入 */
+    .btn {
+      --face: var(--red);
+      --edge: var(--red-dark);
+      min-height: 60px;
+      padding: 12px 28px;
+      font-size: 22px;
+      font-weight: 900;
+      color: white;
+      background: var(--face);
+      border: 0;
+      border-radius: 16px;
+      box-shadow: 0 7px 0 var(--edge);
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform .12s, box-shadow .12s;
+    }
+    @media (hover: hover) {
+      .btn:hover { transform: translateY(-3px); box-shadow: 0 10px 0 var(--edge); }
+    }
+    .btn:active, .btn.pressed { transform: translateY(6px); box-shadow: 0 1px 0 var(--edge); }
+    .btn-no { --face: var(--blue); --edge: var(--blue-dark); }
+    .btn-start { font-size: 24px; padding-inline: 48px; }
+
+    /* 遊戲 */
+    .container { max-width: 600px; margin: auto; padding: 20px 20px 48px; text-align: center; }
+    .status { display: flex; align-items: center; gap: 14px; text-align: left; }
+    .status .shield-btn { width: 72px; flex: none; }
+    .status-text { flex: 1; }
+    .score { margin: 0 0 8px; font-size: 18px; font-weight: 700; }
+    .score span { display: inline-block; font-size: 30px; font-weight: 900; }
+    .progress { height: 10px; border-radius: 5px; background: #fff; overflow: hidden; }
+    .progress div { height: 100%; width: 0; background: var(--ink); transition: width .3s; }
+    .progress-label { margin: 6px 0 0; font-size: 14px; }
     .question {
-      font-size: 20px;
-      margin-bottom: 20px;
-      min-height: 50px;
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
+      min-height: 170px;
+      margin: 22px 0 28px;
+      padding: 24px;
+      background: #fff;
+      border-radius: 20px;
+      font-size: clamp(22px, 6vw, 28px);
+      font-weight: 700;
+      line-height: 1.5;
+      outline: none;
     }
-    .btn {
-      padding: 10px 20px;
-      font-size: 18px;
-      margin: 10px;
-      cursor: pointer;
-      border: none;
-      border-radius: 5px;
+    .question::before {
+      content: "";
+      position: absolute;
+      top: -13px;
+      left: 26px;
+      border: solid transparent;
+      border-width: 0 10px 14px;
+      border-bottom-color: #fff;
     }
-    .btn-yes {
-      background-color: red;
-      color: white;
+    .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .vote-count { font-size: 16px; margin: 24px 0 0; }
+    .comments { margin-top: 28px; text-align: left; }
+    .comments h3 { margin: 0 0 8px; font-size: 18px; }
+    .comment { background: #fff; padding: 10px 14px; margin: 8px 0; border-radius: 10px; overflow-wrap: anywhere; }
+    .comment-form { display: flex; gap: 10px; margin-top: 12px; }
+    .comment-form input { flex: 1; padding: 10px 14px; font-size: 16px; background: #fff; border: 2px solid var(--ink); border-radius: 10px; }
+    .comment-form .btn { --face: var(--ink); --edge: #6b5a1c; min-height: 48px; padding: 8px 18px; font-size: 16px; border-radius: 10px; box-shadow: 0 4px 0 var(--edge); }
+
+    /* 點擊回饋 */
+    .shard {
+      position: fixed;
+      width: 14px;
+      height: 14px;
+      margin: -7px;
+      pointer-events: none;
+      clip-path: polygon(50% 0, 100% 80%, 15% 100%);
     }
-    .btn-no {
-      background-color: green;
-      color: white;
+    .shake { animation: shake .35s; }
+    .bounce { animation: bounce .35s; }
+    .slide-in { animation: slide-in .25s ease-out; }
+    @keyframes shake {
+      20% { transform: translateX(-9px) rotate(-1.5deg); }
+      40% { transform: translateX(8px) rotate(1.5deg); }
+      60% { transform: translateX(-6px) rotate(-1deg); }
+      80% { transform: translateX(4px); }
     }
-    .vote-count, .score {
-      font-size: 16px;
-      margin-top: 10px;
-    }
-    .comments {
-      margin-top: 20px;
-      text-align: left;
-    }
-    .comment {
-      background: #eee;
-      padding: 10px;
-      margin: 5px 0;
-      border-radius: 5px;
-    }
-    input {
-      width: calc(100% - 22px);
-      padding: 8px;
-      margin-top: 10px;
-    }
-    button {
-      margin-top: 5px;
+    @keyframes bounce { 40% { transform: translateY(-10px); } }
+    @keyframes slide-in { from { transform: translateX(40px); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before { animation: none !important; transition: none !important; }
     }
   </style>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
   <!-- Firebase SDK -->
   <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
@@ -85,19 +184,52 @@
   </script>
 </head>
 <body>
-  <div class="container">
-    <div class="question" id="question">載入中...</div>
-    <button class="btn btn-yes" onclick="handleYes()">是</button>
-    <button class="btn btn-no" onclick="nextQuestion()">否</button>
+  <main class="cover" id="cover">
+    <button class="shield-btn" id="shieldBtn" type="button" aria-label="敲敲看盾牌" onclick="hitShield()">
+      <svg class="shield" viewBox="0 0 240 270" aria-hidden="true">
+        <path fill="#183a9c" d="M120 8 C150 30 190 38 226 38 C230 140 210 216 120 262 C30 216 10 140 14 38 C50 38 90 30 120 8Z"/>
+        <path fill="#2b59d9" d="M120 27 C148 46 180 53 211 54 C212 140 194 203 120 243 C46 203 28 140 29 54 C60 53 92 46 120 27Z"/>
+        <path fill="#4c7bf3" d="M120 27 L120 243 C46 203 28 140 29 54 C60 53 92 46 120 27Z"/>
+        <g transform="rotate(-9 120 128)">
+          <text x="120" y="152" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="78" fill="#fff">100</text>
+          <path d="M58 168 Q120 158 184 166 M66 180 Q124 170 176 177" fill="none" stroke="#e8352e" stroke-width="6" stroke-linecap="round"/>
+        </g>
+        <path class="crack" pathLength="1" d="M168 47 L154 74 L170 92 L150 118"/>
+        <path class="crack" pathLength="1" d="M27 110 L58 118 L70 104 L96 128"/>
+        <path class="crack" pathLength="1" d="M150 118 L132 142 L146 166 L124 188 L130 240"/>
+        <path class="crack" pathLength="1" d="M213 130 L186 140 L176 128 L150 118"/>
+        <path class="crack" pathLength="1" d="M96 128 L82 158 L94 178 L70 206"/>
+        <path class="crack" pathLength="1" d="M96 128 L118 112 L104 82 L122 60 L116 28"/>
+      </svg>
+    </button>
+    <h1>你破防了嗎</h1>
+    <p>接下來有 <span id="questionTotal"></span> 句學霸發言，看你撐得過幾句。</p>
+    <button class="btn btn-start" id="startBtn" type="button" onclick="startGame()">開始挑戰</button>
+  </main>
+
+  <main class="container" id="game" hidden>
+    <div class="status" id="status">
+      <div class="status-text">
+        <p class="score">破防次數: <span id="score">0</span></p>
+        <div class="progress"><div id="progressBar"></div></div>
+        <p class="progress-label" id="progressLabel"></p>
+      </div>
+    </div>
+    <div class="question" id="question" tabindex="-1" aria-live="polite">載入中...</div>
+    <div class="answers">
+      <button class="btn btn-yes" id="yesBtn" type="button" onclick="handleYes()">是</button>
+      <button class="btn btn-no" id="noBtn" type="button" onclick="handleNo()">否</button>
+    </div>
     <p class="vote-count">按「是」的人數: <span id="yesCount">0</span></p>
     <div class="comments">
       <h3>留言區</h3>
       <div id="commentList"></div>
-      <input type="text" id="commentInput" placeholder="輸入留言...">
-      <button onclick="addComment()">送出</button>
+      <div class="comment-form">
+        <input type="text" id="commentInput" placeholder="輸入留言..." aria-label="輸入留言">
+        <button class="btn" type="button" onclick="addComment()">送出</button>
+      </div>
     </div>
-    <p class="score">破防次數: <span id="score">0</span></p>
-  </div>
+  </main>
 
   <script>
     const questions = [
@@ -153,14 +285,88 @@
     ];
     let currentQuestionIndex = 0;
     let score = 0;
+    let locked = false;
+    let votesRef = null;
+    let commentsRef = null;
+    // 破防次數達到這些數字時，盾牌多一道裂痕
+    const crackAt = [1, 4, 8, 14, 22, 32];
+    const shieldBtn = document.getElementById("shieldBtn");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    function showCracks(count) {
+      document.querySelectorAll(".crack").forEach((crack, i) => crack.classList.toggle("on", i < count));
+    }
+    function play(element, name) {
+      element.classList.remove("shake", "bounce", "slide-in");
+      void element.offsetWidth; // 讓動畫可以重新播放
+      element.classList.add(name);
+    }
+    function burst(element, colors) {
+      if (reduceMotion.matches || !element.animate) return;
+      const box = element.getBoundingClientRect();
+      for (let i = 0; i < 14; i++) {
+        const shard = document.createElement("i");
+        shard.className = "shard";
+        shard.style.left = box.left + box.width / 2 + "px";
+        shard.style.top = box.top + box.height / 2 + "px";
+        shard.style.background = colors[i % colors.length];
+        document.body.appendChild(shard);
+        const angle = Math.random() * Math.PI * 2;
+        const distance = 60 + Math.random() * 90;
+        const x = Math.cos(angle) * distance;
+        const y = Math.sin(angle) * distance;
+        shard.animate([
+          { transform: "none", opacity: 1 },
+          { transform: `translate(${x}px, ${y}px) rotate(${angle * 200}deg)`, opacity: 0 }
+        ], { duration: 550, easing: "ease-out" }).onfinish = () => shard.remove();
+      }
+    }
+
+    function hitShield() {
+      play(shieldBtn, "shake");
+      if (document.getElementById("game").hidden) {
+        const cracked = document.querySelectorAll(".crack.on").length;
+        showCracks(cracked === crackAt.length ? 0 : cracked + 1);
+        burst(shieldBtn, ["#2b59d9", "#ffffff", "#183a9c"]);
+      }
+    }
+    function startGame() {
+      showCracks(0);
+      document.getElementById("cover").hidden = true;
+      document.getElementById("game").hidden = false;
+      document.getElementById("status").prepend(shieldBtn);
+      window.scrollTo(0, 0);
+      loadQuestion();
+      document.getElementById("question").focus();
+    }
+    function showCover() {
+      stopListening();
+      showCracks(0);
+      document.getElementById("game").hidden = true;
+      document.getElementById("cover").hidden = false;
+      document.getElementById("cover").prepend(shieldBtn);
+      window.scrollTo(0, 0);
+      document.getElementById("startBtn").focus({ preventScroll: true });
+    }
+
+    // 換題前先停止接收上一題的更新，避免票數和留言混到別題
+    function stopListening() {
+      if (votesRef) votesRef.off();
+      if (commentsRef) commentsRef.off();
+      votesRef = commentsRef = null;
+    }
     function listenVotes() {
-      database.ref('votes/' + currentQuestionIndex).on('value', snapshot => {
+      document.getElementById("yesCount").innerText = 0;
+      votesRef = database.ref('votes/' + currentQuestionIndex);
+      votesRef.on('value', snapshot => {
         document.getElementById("yesCount").innerText = snapshot.val() || 0;
       });
     }
     function listenComments() {
-      database.ref('comments/' + currentQuestionIndex).on('value', snapshot => {
-        const commentList = document.getElementById("commentList");
+      const commentList = document.getElementById("commentList");
+      commentList.innerHTML = "";
+      commentsRef = database.ref('comments/' + currentQuestionIndex);
+      commentsRef.on('value', snapshot => {
         commentList.innerHTML = "";
         snapshot.forEach(childSnapshot => {
           let commentDiv = document.createElement("div");
@@ -171,15 +377,43 @@
       });
     }
     function loadQuestion() {
-      document.getElementById("question").innerText = questions[currentQuestionIndex];
+      const question = document.getElementById("question");
+      question.innerText = questions[currentQuestionIndex];
+      play(question, "slide-in");
+      document.getElementById("progressLabel").innerText = `第 ${currentQuestionIndex + 1} 句，共 ${questions.length} 句`;
+      document.getElementById("progressBar").style.width = (currentQuestionIndex + 1) / questions.length * 100 + "%";
+      stopListening();
       listenVotes();
       listenComments();
     }
+    // 播完按鈕回饋才換題，期間忽略連點
+    function answer(button, feedback) {
+      if (locked) return;
+      locked = true;
+      button.classList.add("pressed");
+      feedback();
+      setTimeout(() => {
+        button.classList.remove("pressed");
+        locked = false;
+        nextQuestion();
+      }, 380);
+    }
     function handleYes() {
-      score++;
-      document.getElementById("score").innerText = score;
-      database.ref('votes/' + currentQuestionIndex).transaction(count => (count || 0) + 1);
-      nextQuestion();
+      const button = document.getElementById("yesBtn");
+      answer(button, () => {
+        score++;
+        document.getElementById("score").innerText = score;
+        showCracks(crackAt.filter(n => score >= n).length);
+        play(document.getElementById("question"), "shake");
+        play(shieldBtn, "shake");
+        play(document.getElementById("score"), "bounce");
+        burst(button, ["#e8352e", "#ffffff", "#1d1a26"]);
+        if (navigator.vibrate) navigator.vibrate(60);
+        database.ref('votes/' + currentQuestionIndex).transaction(count => (count || 0) + 1);
+      });
+    }
+    function handleNo() {
+      answer(document.getElementById("noBtn"), () => play(shieldBtn, "bounce"));
     }
     function nextQuestion() {
       currentQuestionIndex++;
@@ -188,6 +422,8 @@
         currentQuestionIndex = 0;
         score = 0;
         document.getElementById("score").innerText = score;
+        showCover();
+        return;
       }
       loadQuestion();
     }
@@ -199,7 +435,7 @@
         commentInput.value = "";
       }
     }
-    window.onload = loadQuestion;
+    document.getElementById("questionTotal").innerText = questions.length;
   </script>
 </body>
 </html>
