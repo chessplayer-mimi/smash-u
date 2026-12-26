@@ -49,6 +49,21 @@
     .alien .paper { transform-origin: 192px 196px; animation: wave 2.4s ease-in-out infinite; }
     @keyframes wave { 50% { transform: rotate(9deg); } }
 
+    /* 彈幕從外星同學背後飄過 */
+    .stage { position: relative; width: 100vw; margin-left: calc(50% - 50vw); display: flex; justify-content: center; }
+    .board .stage { margin: auto 0 0; align-self: center; }
+    .stage .alien-btn { position: relative; z-index: 1; }
+    .barrage { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    .horror .barrage { visibility: hidden; }
+    .bullet { position: absolute; left: 0; height: 34px; padding: 0 10px; font-size: 18px; font-weight: 700; line-height: 34px; white-space: pre; will-change: transform; pointer-events: auto; cursor: pointer; border-radius: 8px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    .bullet::after { content: ""; position: absolute; inset: -3px 0; }
+    .bullet.picked { background: var(--chalk); color: var(--ink) !important; }
+    .bullet.mine { background: var(--yellow); color: var(--ink); border-radius: 8px; }
+    .bullet.still { left: 16px; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; }
+
+    .picked-panel { position: absolute; z-index: 6; width: max-content; max-width: min(320px, calc(100vw - 24px)); padding: 10px 12px 4px; background: var(--chalk); color: var(--ink); border-radius: 12px; box-shadow: 0 6px 0 rgba(0, 0, 0, .35); text-align: left; animation: pop .25s ease-out; }
+    .board .picked-panel p, .picked-panel p { margin: 0; font-size: 16px; line-height: 1.5; max-height: 6em; overflow-y: auto; overflow-wrap: anywhere; text-wrap: wrap; }
+
     /* 封面 */
     .cover, .ending {
       min-height: 100vh;
@@ -61,7 +76,7 @@
     .board { flex: 1; width: 100%; padding: 32px 20px 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
     .cover h1 { font-size: clamp(52px, 15.5vw, 104px); }
     .board p { font-size: 17px; line-height: 1.7; margin: 14px 0 18px; max-width: 32em; text-wrap: balance; }
-    .cover .alien-btn, .ending .alien-btn { width: min(66vw, 36vh, 320px); margin-top: auto; }
+    .cover .alien-btn, .ending .alien-btn { width: min(66vw, 36vh, 320px); }
     .tease { min-height: 28px; font-weight: 700; color: var(--yellow); }
     .desk { width: 100%; padding: 26px 20px 30px; background: var(--wood); border-top: 12px solid #e0a061; color: var(--ink); }
     .option { display: flex; width: fit-content; min-height: 44px; margin: 16px auto 0; align-items: center; gap: 10px; font-size: 15px; cursor: pointer; }
@@ -99,13 +114,15 @@
     .meter-box { flex: 1; }
     .meter-label { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; margin-bottom: 6px; }
     .meter { height: 14px; border-radius: 7px; background: rgba(0, 0, 0, .35); overflow: hidden; }
+    .meter.progress { margin-bottom: 8px; }
+    .meter.progress div { background: var(--yellow); }
     .meter div { height: 100%; width: 0; background: var(--red); transition: width .5s; }
-    .sound { min-height: 44px; padding: 0 14px; font-size: 14px; background: none; border: 2px solid var(--chalk); border-radius: 10px; cursor: pointer; }
-    .scene { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 10px; }
-    .scene .alien-btn { width: 136px; flex: none; }
-    .facts { text-align: right; font-size: 15px; line-height: 1.7; padding-bottom: 14px; }
+    .toggle { min-height: 44px; padding: 0 14px; font-size: 14px; background: none; border: 2px solid var(--chalk); border-radius: 10px; cursor: pointer; }
+    .scene { margin-top: 8px; }
+    .scene .alien-btn { width: 136px; }
+    .facts { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; margin-top: 10px; font-size: 14px; }
     .facts p { margin: 0; }
-    .facts strong { font-size: 24px; display: inline-block; }
+    .facts strong { font-size: 20px; display: inline-block; }
     .question {
       position: relative;
       z-index: 1;
@@ -113,7 +130,7 @@
       align-items: center;
       justify-content: center;
       min-height: 132px;
-      padding: 22px;
+      padding: 34px 22px 26px;
       background: var(--chalk);
       color: var(--ink);
       border-radius: 20px;
@@ -122,22 +139,27 @@
       font-weight: 700;
       line-height: 1.5;
       text-wrap: balance;
-      outline: none;
     }
-    .question::before { content: ""; position: absolute; top: -13px; left: 56px; border: solid transparent; border-width: 0 10px 14px; border-bottom-color: var(--chalk); }
+    #question { outline: none; }
+    .question::before { content: ""; position: absolute; top: -13px; left: calc(50% - 10px); border: solid transparent; border-width: 0 10px 14px; border-bottom-color: var(--chalk); }
     .horror .question { background: #2a0d12; color: #ff8d80; }
     .horror .question::before { border-bottom-color: #2a0d12; }
+    .tag { margin: 0; position: absolute; left: 14px; top: 10px; font-size: 13px; color: #56635c; }
+    .horror .tag { display: none; }
     .twist { min-height: 46px; padding: 12px 0 8px; text-align: center; font-size: 15px; font-weight: 700; }
     .twist .meter { margin-top: 6px; height: 10px; }
     .twist .meter div { background: var(--yellow); transition: none; }
     .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .answers .choice { grid-column: 1 / -1; min-height: 54px; font-size: 18px; --face: #3a141b; --edge: #1f090d; color: #ffd9d3; }
     .answers .extra { grid-column: 1 / -1; animation: pop .5s cubic-bezier(.3, 1.8, .5, 1); }
 
     .comments { margin-top: 34px; }
-    .comments h2 { font-size: 24px; margin-bottom: 10px; }
+    .comments-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .comments h2 { font-size: 24px; }
     .offline { margin: 0 0 10px; font-size: 15px; line-height: 1.6; color: var(--yellow); }
+    .best-label { margin: 0; font-size: 15px; line-height: 1.6; }
     .comment { background: var(--chalk); color: var(--ink); padding: 12px 14px 6px; margin: 10px 0; border-radius: 12px; overflow-wrap: anywhere; }
-    .comment p { margin: 0; line-height: 1.6; }
+    .comment p { margin: 0; line-height: 1.6; max-height: 9.6em; overflow-y: auto; }
     .comment .who { font-size: 13px; color: #4d5c55; }
     .reactions { display: flex; gap: 6px; margin-left: -10px; }
     .react { display: inline-flex; align-items: center; gap: 6px; min-width: 60px; min-height: 44px; padding: 0 10px; background: none; border: 0; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); }
@@ -154,6 +176,17 @@
     .ending .result { font-size: 20px; font-weight: 700; margin-bottom: 0; }
     .ending .result strong { font-size: 44px; line-height: 1; color: var(--yellow); }
     .ending .alien-btn { width: min(48vw, 26vh, 240px); }
+    .chart { width: 100%; max-width: 480px; margin: 6px 0 24px; text-align: left; }
+    .chart h3 { margin: 0; font-size: 22px; line-height: 1.4; }
+    .chart p { margin: 6px 0 14px; font-size: 16px; }
+    .chart .note { margin: 10px 0 0; font-size: 13px; }
+    .chart ul { list-style: none; margin: 0; padding: 0; }
+    .chart li { display: grid; grid-template-columns: 6.4em 1fr 6.2em; align-items: center; gap: 10px; min-height: 34px; font-size: 15px; }
+    .chart li.top { font-weight: 900; }
+    .chart .value { text-align: right; font-variant-numeric: tabular-nums; }
+    .chart .bar { height: 16px; border-radius: 0 4px 4px 0; background: rgba(0, 0, 0, .28); }
+    .chart .bar div { height: 100%; border-radius: 0 4px 4px 0; background: #b9c4b8; }
+    .chart .top .bar div { background: var(--yellow); }
     .wounds { width: 100%; max-width: 480px; margin-bottom: 20px; }
     .wounds p { margin: 0 0 8px; font-weight: 700; }
     .wounds div { background: var(--chalk); color: var(--ink); border-radius: 12px; padding: 10px 14px; margin-top: 8px; line-height: 1.5; }
@@ -221,6 +254,9 @@
       <h1>你破防了嗎</h1>
       <p>班上來了一個外星轉學生。他每次都考一百分，講話又特別欠揍。小心，他正在收集你的負面情緒，準備侵略地球。</p>
       <div class="tease" id="tease" aria-live="polite"></div>
+      <div class="stage" id="stage">
+      <div class="barrage" id="barrage" aria-hidden="true" onpointerdown="pickBullet(event)"></div>
+      <div class="picked-panel" id="pickedPanel" role="group" aria-label="對這則彈幕按讚或倒讚" hidden></div>
       <button class="alien-btn" id="alienBtn" type="button" aria-label="戳一下外星同學" onclick="pokeAlien()">
         <svg class="alien" viewBox="0 0 240 230" aria-hidden="true">
           <path fill="#f4f7fb" d="M52 230 C54 188 78 172 120 172 C162 172 186 188 188 230Z"/>
@@ -254,6 +290,7 @@
           </g>
         </svg>
       </button>
+      </div>
     </div>
     <div class="desk">
       <button class="btn btn-start" id="startBtn" type="button" onclick="startGame()">坐到他旁邊</button>
@@ -264,27 +301,34 @@
   <main class="container" id="game" hidden>
     <div class="topbar">
       <div class="meter-box">
+        <div class="meter-label"><span>答題進度</span><span id="progressLabel"></span></div>
+        <div class="meter progress"><div id="progressBar"></div></div>
         <div class="meter-label"><span>地球侵略進度</span><span id="invasion">0%</span></div>
         <div class="meter"><div id="invasionBar"></div></div>
       </div>
-      <button class="sound" id="soundBtn" type="button" onclick="toggleSound()">音效：開</button>
+      <button class="toggle" id="soundBtn" type="button" onclick="toggleSound()">音效：開</button>
     </div>
-    <div class="scene" id="scene">
-      <div class="facts" id="facts">
-        <p id="progressLabel"></p>
-        <p>破防次數: <strong id="score">0</strong></p>
-        <p>按「是」的人數: <span id="yesCount">0</span></p>
-      </div>
+    <div class="facts" id="facts">
+      <p>破防次數: <strong id="score">0</strong></p>
+      <p>按「是」的人數: <strong id="yesCount">0</strong></p>
     </div>
-    <div class="question" id="question" tabindex="-1" aria-live="polite">載入中...</div>
+    <div class="scene" id="scene"></div>
+    <div class="question" id="bubble">
+      <p class="tag" id="tag"></p>
+      <span id="question" tabindex="-1" aria-live="polite">載入中...</span>
+    </div>
     <div class="twist" id="twist" aria-live="polite"></div>
     <div class="answers" id="answers">
       <button class="btn btn-yes" id="yesBtn" type="button" onclick="handleYes()">是</button>
       <button class="btn btn-no" id="noBtn" type="button" onclick="handleNo(event)" onpointerenter="noHovered(event)">否</button>
     </div>
     <section class="comments" id="comments">
-      <h2>留言區</h2>
+      <div class="comments-head">
+        <h2>留言區</h2>
+        <button class="toggle" id="barrageBtn" type="button" onclick="toggleBarrage()">彈幕：開</button>
+      </div>
       <p class="offline" id="offline" hidden>現在連不到線上資料庫，所以看不到其他網友的留言和票數。遊戲還是可以玩到最後。</p>
+      <p class="best-label" id="bestLabel"></p>
       <div id="commentList"></div>
       <div class="comment-form">
         <input type="text" id="commentInput" placeholder="輸入留言..." aria-label="輸入留言">
@@ -298,6 +342,12 @@
       <h2 id="endingTitle" tabindex="-1"></h2>
       <p class="result">你總共破防了 <strong id="endingScore"></strong> 次</p>
       <p id="endingText"></p>
+      <section class="chart" id="chart" aria-labelledby="chartTitle">
+        <h3 id="chartTitle"></h3>
+        <p id="chartText"></p>
+        <ul id="chartRows"></ul>
+        <p class="note">長條是每一類題目中，你按「是」的比例。</p>
+      </section>
       <div class="wounds" id="wounds"></div>
     </div>
     <div class="desk"><button class="btn btn-start" type="button" onclick="showCover()">再玩一次</button></div>
@@ -370,6 +420,16 @@
  
     ];
 
+    // 題目類型，questions 是題目的位置（第一題是 0）。新增題目時也要加進其中一類
+    const categories = [
+      { name: "沒讀也高分", questions: [0, 1, 3, 4, 11, 14, 15, 24, 46], result: "別人不努力卻成功，最讓你受不了。你在意的其實是公平。" },
+      { name: "考試太簡單", questions: [10, 12, 17, 18, 19, 22], result: "你覺得難的，他說簡單。你的地雷是努力被說得一文不值。" },
+      { name: "假裝謙虛", questions: [13, 16, 20, 21, 23, 34], result: "你聽得出每一句「剛好而已」都是炫耀。你對假謙虛過敏。" },
+      { name: "拿你來比較", questions: [2, 7, 8, 9, 30, 31, 32, 33, 42], result: "被點名比較的時候，你最容易爆炸。遠離過年聚餐。" },
+      { name: "上課補習沒用", questions: [6, 25, 26, 27, 28, 44, 45], result: "你付出的時間和補習費，不准任何人說是白費。" },
+      { name: "作業報告輾壓", questions: [5, 29, 35, 36, 37, 38, 39, 40, 41, 43], result: "你在報告裡流過的汗，比考卷還多。提到作業你就警鈴大作。" }
+    ];
+
     // 每題一則劇情同學的留言，順序要跟上面的題目一致
     const classmateComments = [
       "我完全讀了，但考三十。我們平均起來是一個正常人。",
@@ -427,14 +487,42 @@
     const twists = { 2: "dodge", 6: "burst", 12: "countdown", 15: "dodge", 19: "burst", 25: "countdown", 31: "dodge", 36: "burst", 42: "countdown" };
 
     // 恐怖橋段，會插在該位置的題目之前。不計分，也不會存進資料庫
+    // ask：恐怖問題，每個選項接 reply（外星人的回應，然後回到正常題目）或 next（追問下一題）
+    // dark：突然黑屏，face 為 true 時會出現整張臉
     const scares = {
-      4: { ask: "你現在是一個人在看螢幕嗎？", yes: "那你後面那位，怎麼一直在點頭？", no: "我知道。我數過了，比你以為的多一個。" },
+      4: { ask: "你現在是一個人在看螢幕嗎？", options: [
+        { label: "是，只有我", next: { ask: "那你後面那位，為什麼一直在點頭？", options: [
+          { label: "他在打瞌睡吧", reply: "他沒有眼皮，不會睡。" },
+          { label: "那是我掛的外套", reply: "外套剛剛換了一隻手，扶著你的椅子。" },
+          { label: "請他幫我寫考卷", reply: "他寫好了。姓名欄填的是你的名字，死因還空著。" },
+          { label: "我不敢回頭", reply: "聰明。他最喜歡看人回頭。" }
+        ] } },
+        { label: "不是，旁邊有人", reply: "奇怪，我只數到一個有心跳的。" }
+      ] },
       9: { dark: "只是停電而已。地球的電，我先借走了。" },
-      14: { ask: "你睡著以後，我可以進去坐一下嗎？", yes: "謝謝。其實昨天已經坐過了。", no: "沒關係，門本來就沒鎖。", trap: true },
+      14: { ask: "你睡著以後，我可以進去坐一下嗎？", options: [
+        { label: "可以，記得脫鞋", reply: "我沒有腳。昨天去的時候也沒有。" },
+        { label: "不行，我會鎖門", reply: "我知道。我看著你鎖的，從裡面。" },
+        { label: "先付房租", reply: "付過了。你枕頭下多出來的那顆牙齒，就是押金。" }
+      ] },
       21: { dark: "你剛剛生氣的表情，我錄下來了。", face: true },
-      28: { ask: "你現在聽到的呼吸聲，是你自己的嗎？", yes: "那你先停一下，再聽一次。", no: "噓。它發現你在聽了。" },
+      28: { ask: "你現在聽到的呼吸聲，是你自己的嗎？", options: [
+        { label: "是我的，我鼻塞", reply: "那你先憋氣，再聽一次。" },
+        { label: "是電風扇吧", next: { ask: "可是你電風扇的插頭，在我手上。", options: [
+          { label: "那我開冷氣", reply: "不用了，我正在對著你吹。" },
+          { label: "還給我", reply: "來拿。我在床底下。" }
+        ] } },
+        { label: "我什麼都沒聽到", reply: "噓。它發現你在聽了。" }
+      ] },
       34: { dark: "開始點名。全班四十人，還有體溫的：一人。" },
-      39: { ask: "如果全班只剩你一個是人類，你會發現嗎？", yes: "那你怎麼現在才發現？", no: "很好。繼續寫考卷。", trap: true },
+      39: { ask: "如果全班只剩你一個是人類，你會發現嗎？", options: [
+        { label: "會，我觀察力很好", reply: "那你怎麼沒發現，今天沒有人眨眼？" },
+        { label: "不會，我都在睡覺", reply: "我們就是趁那時候換的。" },
+        { label: "其實我也不是人類", next: { ask: "那你說一下，母艦的通關密語是什麼？", options: [
+          { label: "我完全沒讀但考一百", reply: "歡迎回來。你的任務是繼續裝笨。" },
+          { label: "呃，芝麻開門？", reply: "是人類。名單更新了。" }
+        ] } }
+      ] },
       45: { dark: "謝謝你的負面情緒。我們到了。", face: true }
     };
     const pokeLines = ["別戳，會拉低我的平均。", "你的指紋我收下了。", "你考幾分？算了，我不想知道。", "再戳，我就把你寫進報告。"];
@@ -443,6 +531,7 @@
     let currentQuestionIndex = 0;
     let score = 0;
     let brokenBy = [];
+    let horrorAnswers = []; // 恐怖問題選過的選項，保留到結局：{ at, ask, label }
     let locked = false;
     let horror = null;
     let seenScares = new Set();
@@ -451,7 +540,8 @@
     let twistTimer = null;
     let pokes = 0;
     let refs = [];
-    let comments = [];
+    const comments = {}; // 題號對應該題的所有留言，換題時不用重新讀取
+    let commentsBlocked = false;
     let reactions = {};
     let toastTimer = null;
     const alienBtn = $("alienBtn");
@@ -516,7 +606,8 @@
     /* ---------- 封面、遊戲、結局 ---------- */
     function showScreen(id, alienParent) {
       ["cover", "game", "ending"].forEach(name => $(name).hidden = name !== id);
-      alienParent.id === "scene" ? alienParent.prepend(alienBtn) : alienParent.append(alienBtn);
+      clearBarrage();
+      alienParent.append($("stage"));
       window.scrollTo(0, 0);
     }
     function pokeAlien() {
@@ -538,6 +629,7 @@
       currentQuestionIndex = 0;
       score = 0;
       brokenBy = [];
+      horrorAnswers = [];
       locked = false;
       seenScares = new Set();
       updateInvasion();
@@ -566,6 +658,7 @@
       $("endingTitle").innerText = title;
       $("endingText").innerText = text;
       $("endingScore").innerText = score;
+      renderChart();
       // 從破防的題目裡平均挑最多三句
       const wounds = $("wounds");
       wounds.innerHTML = "";
@@ -582,6 +675,37 @@
       }
       showScreen("ending", $("endingBoard"));
       $("endingTitle").focus({ preventScroll: true });
+    }
+
+    // 各類題數不同，所以用比例排名，不用次數
+    function renderChart() {
+      const rows = categories.map(category => {
+        const count = category.questions.filter(index => brokenBy.includes(index)).length;
+        return { ...category, count, rate: count / category.questions.length };
+      }).sort((a, b) => b.rate - a.rate);
+      const top = rows.filter(row => row.count && row.rate === rows[0].rate);
+      const names = top.map(row => `「${row.name}」`).join("和");
+      if (!top.length) {
+        $("chartTitle").innerText = "你沒有任何弱點";
+        $("chartText").innerText = `${rows.length} 種類型都攻擊過你，全部無效。`;
+      } else if (top.length === rows.length) {
+        $("chartTitle").innerText = "每一種類型都能讓你破防";
+        $("chartText").innerText = `你對 ${rows.length} 種類型的反應一模一樣，非常平均地生氣。`;
+      } else {
+        $("chartTitle").innerText = `你最容易被${names}破防`;
+        $("chartText").innerText = top[0].result;
+        if (top.length > 1) $("chartText").innerText = "這幾類不分上下，都是你的死穴。";
+      }
+      $("chartRows").innerHTML = "";
+      rows.forEach(row => {
+        const item = document.createElement("li");
+        item.className = top.includes(row) ? "top" : "";
+        item.innerHTML = '<span></span><div class="bar"><div></div></div><span class="value"></span>';
+        item.firstChild.innerText = row.name;
+        item.querySelector(".bar div").style.width = row.rate * 100 + "%";
+        item.lastChild.innerText = `${Math.round(row.rate * 100)}%（${row.count}/${row.questions.length}）`;
+        $("chartRows").appendChild(item);
+      });
     }
 
     /* ---------- 票數、留言、讚與倒讚 ---------- */
@@ -625,7 +749,7 @@
       ref.on('value', snapshot => {
         if (online) {
           clearTimeout(connectTimer);
-          $("offline").hidden = true;
+          $("offline").hidden = !commentsBlocked;
         }
         callback(snapshot);
       }, () => {
@@ -635,22 +759,185 @@
     }
     function listenAll() {
       stopListening();
-      comments = [];
       reactions = {};
       $("yesCount").innerText = 0;
       renderComments();
       clearTimeout(connectTimer);
       if (online) connectTimer = setTimeout(() => $("offline").hidden = false, 6000);
       listen('votes', snapshot => $("yesCount").innerText = snapshot.val() || 0);
-      listen('comments', snapshot => {
-        comments = [];
-        snapshot.forEach(child => { comments.push({ id: child.key, text: child.val() }); });
-        renderComments();
-      });
       listen('reactions', snapshot => {
         reactions = snapshot.val() || {};
         renderComments();
       });
+    }
+
+    // 一開始就讀取每一題的留言，留言區和彈幕共用
+    function listenAllComments() {
+      questions.forEach((question, index) => {
+        let loaded = false;
+        database.ref('comments/' + index).on('value', snapshot => {
+          const known = new Set((comments[index] || []).map(comment => comment.id));
+          const list = [];
+          snapshot.forEach(child => { list.push({ id: child.key, text: String(child.val()) }); });
+          comments[index] = list;
+          // 遊戲中新出現的留言優先飄過
+          if (loaded && index === currentQuestionIndex) list.filter(comment => !known.has(comment.id)).forEach(comment => fresh.push({ question: index, id: comment.id, text: comment.text }));
+          loaded = true;
+          if (index === currentQuestionIndex && !$("game").hidden) renderComments();
+        }, () => {
+          commentsBlocked = true;
+          $("offline").hidden = false;
+        });
+      });
+    }
+
+    /* ---------- 彈幕 ---------- */
+    let barrageOn = true;
+    let fresh = [];       // 剛送出的留言，插隊先飄
+    let waiting = [];     // 這一輪還沒飄過的留言
+    let laneFreeAt = [];
+    const openedAt = Date.now();
+    let mineText = null;
+    // 只飄目前這一題的留言。每一輪每則各飄一次，全部飄完才重新洗牌
+    function nextBullet() {
+      if (fresh.length) return fresh.shift();
+      if (!waiting.length) {
+        waiting = (comments[currentQuestionIndex] || [])
+          .filter(comment => comment.text.trim())
+          .map(comment => ({ question: currentQuestionIndex, id: comment.id, text: comment.text }));
+        // 這一題沒有網友留言，或讀不到時，用劇情角色的留言
+        if (!waiting.length) waiting = [{ question: currentQuestionIndex, id: "classmate", text: classmateComments[currentQuestionIndex] }];
+        for (let i = waiting.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [waiting[i], waiting[j]] = [waiting[j], waiting[i]];
+        }
+      }
+      // 留言很少時，同一則還在畫面上就先不重複
+      const flying = new Set([...$("barrage").children].map(bullet => bullet.item.id));
+      return flying.has(waiting[0].id) ? null : waiting.shift();
+    }
+    function launchBullet() {
+      if ($("game").hidden || !barrageOn || document.hidden || horror || !$("blackout").hidden) return;
+      // 等這一題的留言讀完再開始，連不上時最多等六秒
+      if (!comments[currentQuestionIndex] && !commentsBlocked && Date.now() - openedAt < 6000) return;
+      const layer = $("barrage");
+      const lanes = Math.max(1, Math.floor(layer.clientHeight / 40));
+      const now = Date.now();
+      const open = [...Array(lanes).keys()].filter(lane => !(laneFreeAt[lane] > now));
+      if (!open.length) return;
+      const lane = open[Math.floor(Math.random() * open.length)];
+      const item = nextBullet();
+      if (!item) return;
+      const text = item.text;
+      const bullet = document.createElement("span");
+      bullet.className = "bullet";
+      bullet.item = item;
+      bullet.lane = lane;
+      // 太長的留言在彈幕只顯示開頭，點開可以看全文
+      const line = [...text.replace(/\s+/g, " ")];
+      bullet.innerText = line.length > 80 ? line.slice(0, 80).join("") + "…" : line.join("");
+      if (text === mineText) {
+        bullet.classList.add("mine");
+        mineText = null;
+      }
+      bullet.style.top = lane * 40 + 3 + "px";
+      if (!bullet.classList.contains("mine")) bullet.style.color = ["#f7f5e6", "#ffe08a", "#ffc2b5", "#bfe6ff"][Math.floor(Math.random() * 4)];
+      layer.appendChild(bullet);
+      if (reduceMotion.matches || !bullet.animate) {
+        // 減少動態效果時改成原地輪播
+        bullet.classList.add("still");
+        laneFreeAt[lane] = now + 4000;
+        bullet.timer = setTimeout(() => bullet.remove(), 3800);
+        return;
+      }
+      const speed = 120 + lane % 3 * 15; // 每秒移動的像素，同一軌速度相同才不會追撞
+      const width = bullet.offsetWidth;
+      const distance = layer.clientWidth + width;
+      // 等這則完全進場並留出間隔，才放行同一軌
+      laneFreeAt[lane] = now + (width + 40) / speed * 1000;
+      bullet.flight = bullet.animate([
+        { transform: `translateX(${layer.clientWidth}px)` },
+        { transform: `translateX(${-width}px)` }
+      ], { duration: distance / speed * 1000 });
+      bullet.flight.onfinish = () => bullet.remove();
+    }
+    /* 點一下彈幕讓它停住，按讚或倒讚後繼續飄 */
+    let picked = null;
+    function pickBullet(event) {
+      const bullet = event.target.closest(".bullet");
+      if (!bullet) return;
+      const same = picked && picked.bullet === bullet;
+      releasePicked();
+      if (same) return;
+      const { question, id } = bullet.item;
+      const lane = bullet.lane;
+      picked = { bullet, lane, key: question + "/" + id, counts: {}, wait: Math.max(0, (laneFreeAt[lane] || 0) - Date.now()), timer: null };
+      // 同一軌的彈幕一起停，後面的才不會撞上來
+      picked.flights = [...$("barrage").children].filter(other => other.lane === lane && other.flight).map(other => other.flight);
+      picked.flights.forEach(flight => flight.pause());
+      clearTimeout(bullet.timer);
+      laneFreeAt[lane] = Infinity;
+      bullet.classList.add("picked");
+      const panel = $("pickedPanel");
+      panel.hidden = false;
+      picked.ref = database.ref("reactions/" + picked.key);
+      const current = picked;
+      current.listener = snapshot => {
+        if (picked !== current) return;
+        current.counts = snapshot.val() || {};
+        renderPicked();
+      };
+      renderPicked();
+      // 面板放在點到的位置下方，並留在畫面內
+      const stage = $("stage").getBoundingClientRect();
+      const left = Math.min(Math.max(12, event.clientX - stage.left - panel.offsetWidth / 2), stage.width - panel.offsetWidth - 12);
+      panel.style.left = left + "px";
+      panel.style.top = lane * 40 + 42 + "px";
+      picked.ref.on("value", current.listener, () => {});
+      holdPicked(7000);
+      tone("sine", 660, 520, 0.08, 0.05);
+    }
+    function renderPicked() {
+      if (!picked) return;
+      const panel = $("pickedPanel");
+      const focused = panel.contains(document.activeElement) && document.activeElement.dataset.react;
+      const { question, id, text } = picked.bullet.item;
+      const line = document.createElement("p");
+      line.innerText = text;
+      panel.replaceChildren(line, reactionRow(question, id, picked.counts));
+      if (focused) [...panel.querySelectorAll("button")].find(button => button.dataset.react === focused)?.focus({ preventScroll: true });
+    }
+    function holdPicked(time) {
+      clearTimeout(picked.timer);
+      picked.timer = setTimeout(releasePicked, time);
+    }
+    function releasePicked() {
+      if (!picked) return;
+      const { bullet, lane, flights, wait, ref, listener, timer } = picked;
+      clearTimeout(timer);
+      ref.off("value", listener);
+      picked = null;
+      $("pickedPanel").hidden = true;
+      bullet.classList.remove("picked");
+      laneFreeAt[lane] = Date.now() + (bullet.flight ? wait : 1500);
+      flights.forEach(flight => flight.play());
+      if (!bullet.flight) bullet.timer = setTimeout(() => bullet.remove(), 1200);
+    }
+    // 點面板和彈幕以外的地方就放開
+    document.addEventListener("pointerdown", event => {
+      if (picked && !event.target.closest(".picked-panel, .bullet")) releasePicked();
+    });
+    function clearBarrage() {
+      releasePicked();
+      $("barrage").innerHTML = "";
+      laneFreeAt = [];
+      waiting = [];
+      fresh = [];
+    }
+    function toggleBarrage() {
+      barrageOn = !barrageOn;
+      $("barrageBtn").innerText = barrageOn ? "彈幕：開" : "彈幕：關";
+      clearBarrage();
     }
 
     // 記住這個瀏覽器按過的讚，避免同一人重複按
@@ -661,6 +948,24 @@
       else delete myReactions[key];
       try { localStorage.setItem("smash-u-reactions", JSON.stringify(myReactions)); } catch (error) { /* 無痕模式可能不能存 */ }
     }
+    function reactionRow(question, commentId, counts) {
+      const row = document.createElement("div");
+      row.className = "reactions";
+      [["up", "讚"], ["down", "倒讚"]].forEach(([kind, label]) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "react " + kind;
+        button.dataset.react = commentId + kind;
+        button.setAttribute("aria-label", `${label}，目前 ${counts[kind] || 0}`);
+        button.setAttribute("aria-pressed", myReactions[question + "/" + commentId] === kind);
+        button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h4v10H3z M7 11l4-8c2 0 3 1 3 3l-1 4h6c1.500 0 2.300 1 2 2.500l-1.500 6.500c-.3 1.200-1 2-2.500 2H7z"/></svg><span></span>';
+        button.querySelector("span").innerText = counts[kind] || 0;
+        button.onclick = () => react(question, commentId, kind);
+        row.appendChild(button);
+      });
+      return row;
+    }
+    // 留言區只放這一題最多讚的一則，其他留言用彈幕看。同讚數時比倒讚少，再比新
     function renderComments() {
       const list = $("commentList");
       const focused = document.activeElement && document.activeElement.dataset.react;
@@ -670,7 +975,16 @@
         text: classmateComments[currentQuestionIndex],
         who: classmateNames[currentQuestionIndex % classmateNames.length] + "（劇情角色）"
       };
-      [npc, ...comments].forEach(comment => {
+      const votes = (comment, kind) => (reactions[comment.id] || {})[kind] || 0;
+      const best = [npc, ...(comments[currentQuestionIndex] || [])]
+        .filter(comment => votes(comment, "up") > 0)
+        .reduce((top, comment) => {
+          if (!top) return comment;
+          const lead = votes(comment, "up") - votes(top, "up") || votes(top, "down") - votes(comment, "down");
+          return lead >= 0 ? comment : top;
+        }, null);
+      $("bestLabel").innerText = best ? "這題最多讚的留言" : "這題還沒有留言被按讚。點一下飄過的彈幕，幫你喜歡的留言按讚。";
+      (best ? [best] : []).forEach(comment => {
         const box = document.createElement("div");
         box.className = "comment";
         if (comment.who) {
@@ -682,22 +996,7 @@
         const text = document.createElement("p");
         text.innerText = comment.text;
         box.appendChild(text);
-        const row = document.createElement("div");
-        row.className = "reactions";
-        const counts = reactions[comment.id] || {};
-        [["up", "讚"], ["down", "倒讚"]].forEach(([kind, label]) => {
-          const button = document.createElement("button");
-          button.type = "button";
-          button.className = "react " + kind;
-          button.dataset.react = comment.id + kind;
-          button.setAttribute("aria-label", `${label}，目前 ${counts[kind] || 0}`);
-          button.setAttribute("aria-pressed", myReactions[currentQuestionIndex + "/" + comment.id] === kind);
-          button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h4v10H3z M7 11l4-8c2 0 3 1 3 3l-1 4h6c1.500 0 2.300 1 2 2.500l-1.500 6.500c-.3 1.200-1 2-2.500 2H7z"/></svg><span></span>';
-          button.querySelector("span").innerText = counts[kind] || 0;
-          button.onclick = () => react(comment.id, kind);
-          row.appendChild(button);
-        });
-        box.appendChild(row);
+        box.appendChild(reactionRow(currentQuestionIndex, comment.id, reactions[comment.id] || {}));
         list.appendChild(box);
       });
       if (focused) {
@@ -706,8 +1005,8 @@
       }
     }
     // 再按一次同一個會收回，按另一個會改票
-    function react(commentId, kind) {
-      const key = currentQuestionIndex + "/" + commentId;
+    function react(question, commentId, kind) {
+      const key = question + "/" + commentId;
       const before = myReactions[key] || null;
       const after = before === kind ? null : kind;
       const add = (which, amount) => database.ref(`reactions/${key}/${which}`).transaction(
@@ -716,6 +1015,7 @@
           if (!error) return;
           setMyReaction(key, before);
           renderComments();
+          renderPicked();
           toast("這次沒有存成功，請再試一次");
         });
       setMyReaction(key, after);
@@ -723,11 +1023,16 @@
       if (before) add(before, -1);
       if (after) add(after, 1);
       renderComments();
+      if (picked && picked.key === key) {
+        renderPicked();
+        holdPicked(1600);
+      }
     }
     function addComment() {
       let commentInput = $("commentInput");
       let commentText = commentInput.value.trim();
       if (commentText) {
+        mineText = commentText;
         database.ref('comments/' + currentQuestionIndex).push(commentText, error => {
           if (error) toast("留言沒有送出成功，請再試一次");
         });
@@ -746,14 +1051,20 @@
       }
       setHorror(null);
       $("question").innerText = questions[currentQuestionIndex];
-      play($("question"), "slide-in");
+      $("tag").innerText = categories.find(category => category.questions.includes(currentQuestionIndex))?.name || "";
+      play($("bubble"), "slide-in");
       $("progressLabel").innerText = `第 ${currentQuestionIndex + 1} 句，共 ${questions.length} 句`;
+      $("progressBar").style.width = (currentQuestionIndex + 1) / questions.length * 100 + "%";
+      clearBarrage();
       listenAll();
       startTwist(twists[currentQuestionIndex]);
     }
     function setHorror(scare) {
       horror = scare;
+      if (scare) releasePicked();
       document.body.classList.toggle("horror", Boolean(scare));
+      $("yesBtn").hidden = $("noBtn").hidden = Boolean(scare);
+      if (!scare) showChoices([]);
       $("comments").hidden = Boolean(scare);
       $("facts").style.visibility = scare ? "hidden" : "";
     }
@@ -761,25 +1072,46 @@
       stopListening();
       setHorror(scare);
       $("question").innerText = scare.ask;
-      play($("question"), "slide-in");
+      play($("bubble"), "slide-in");
       tone("sawtooth", 70, 45, 2, 0.12);
+      showChoices(scare.options);
     }
-    function answerHorror(isYes) {
+    // 傳入空陣列會收起選項；離開恐怖問題時由 setHorror 換回「是」和「否」
+    function showChoices(options) {
+      document.querySelectorAll(".choice").forEach(button => button.remove());
+      options.forEach(option => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn choice";
+        button.innerText = option.label;
+        button.onclick = () => choose(option);
+        $("answers").appendChild(button);
+      });
+    }
+    function choose(option) {
       if (locked) return;
-      locked = true;
-      if (!isYes && horror.trap) $("noBtn").innerText = "是";
-      $("question").innerText = isYes ? horror.yes : horror.no;
+      horrorAnswers.push({ at: currentQuestionIndex, ask: horror.ask, label: option.label });
       play(alienBtn, "shake");
+      if (option.next) {
+        showHorrorQuestion(option.next);
+        $("question").focus({ preventScroll: true });
+        return;
+      }
+      locked = true;
+      showChoices([]);
+      $("question").innerText = option.reply;
+      $("question").focus({ preventScroll: true });
+      play($("bubble"), "shake");
       tone("sawtooth", 110, 38, 1.6, 0.14);
       setTimeout(() => {
         locked = false;
-        $("noBtn").innerText = "否";
         loadQuestion();
-      }, 2600);
+      }, 2800);
     }
     // 先全黑，再出現眼睛，最後才能按按鈕離開。刻意不做快速閃爍，避免引發光敏感不適
     function showBlackout(scare) {
       stopListening();
+      releasePicked();
       const box = $("blackout");
       const button = $("blackoutBtn");
       box.className = "blackout";
@@ -836,7 +1168,7 @@
         bar.style.width = "100%";
         twistTimer = setInterval(() => {
           // 切到別的分頁或正在打留言時先暫停
-          if (document.hidden || locked || document.activeElement === $("commentInput")) return;
+          if (document.hidden || locked || document.activeElement === $("commentInput") || picked) return;
           left -= 100;
           bar.style.width = left / total * 100 + "%";
           if (left <= 0) handleYes(true);
@@ -864,7 +1196,7 @@
       twist = null;
       const bar = twistMeter("真的沒破防？我感覺到你在忍");
       const start = Date.now();
-      play($("question"), "shake");
+      play($("bubble"), "shake");
       twistTimer = setInterval(() => {
         const part = Math.min(1, (Date.now() - start) / 1600);
         bar.style.width = part * 100 + "%";
@@ -885,7 +1217,7 @@
 
     /* ---------- 作答 ---------- */
     // 播完按鈕回饋才換題，期間忽略連點
-    function answer(button, feedback) {
+    function answer(button, feedback, delay = 420) {
       locked = true;
       clearInterval(twistTimer);
       button.classList.add("pressed");
@@ -894,28 +1226,32 @@
         button.classList.remove("pressed");
         locked = false;
         nextQuestion();
-      }, 420);
+      }, delay);
     }
     // 外星人代答時只加破防次數，不算進網友的票數
     function handleYes(byAlien) {
-      if (horror) return answerHorror(true);
       if (locked) return;
       const button = $("yesBtn");
       answer(button, () => {
         score++;
         brokenBy.push(currentQuestionIndex);
         updateInvasion();
-        play($("question"), "shake");
+        play($("bubble"), "shake");
         play(alienBtn, "bounce");
         play($("score"), "bounce");
         burst(button, ["#e33d33", "#ffd34d", "#f7f5e6"]);
         tone("sawtooth", 240, 70, 0.3, 0.09);
         if (navigator.vibrate) navigator.vibrate(60);
-        if (!byAlien) database.ref('votes/' + currentQuestionIndex).transaction(count => (count || 0) + 1);
-      });
+        if (byAlien) return;
+        const index = currentQuestionIndex;
+        database.ref('votes/' + index).transaction(count => (count || 0) + 1, (error, committed, snapshot) => {
+          if (error) return toast("這次的「是」沒有存進資料庫");
+          if (online && index === currentQuestionIndex && snapshot) $("twist").innerText = `你是第 ${snapshot.val()} 個按「是」的人`;
+        });
+        play($("yesCount"), "bounce");
+      }, 1000);
     }
     function handleNo(event) {
-      if (horror) return answerHorror(false);
       if (locked) return;
       // detail 為 0 代表用鍵盤按，不逃跑
       if (dodgesLeft > 0 && event.detail !== 0) return dodge();
@@ -934,6 +1270,8 @@
       }
       loadQuestion();
     }
+    listenAllComments();
+    setInterval(launchBullet, 250);
   </script>
 </body>
 </html>
