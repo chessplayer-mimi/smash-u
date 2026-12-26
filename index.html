@@ -145,6 +145,7 @@
     .twist .meter { margin-top: 6px; height: 10px; }
     .twist .meter div { background: var(--yellow); transition: none; }
     .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .answers .choice { grid-column: 1 / -1; min-height: 54px; font-size: 18px; --face: #3a141b; --edge: #1f090d; color: #ffd9d3; }
     .answers .extra { grid-column: 1 / -1; animation: pop .5s cubic-bezier(.3, 1.8, .5, 1); }
 
     .comments { margin-top: 34px; }
@@ -478,14 +479,42 @@
     const twists = { 2: "dodge", 6: "burst", 12: "countdown", 15: "dodge", 19: "burst", 25: "countdown", 31: "dodge", 36: "burst", 42: "countdown" };
 
     // 恐怖橋段，會插在該位置的題目之前。不計分，也不會存進資料庫
+    // ask：恐怖問題，每個選項接 reply（外星人的回應，然後回到正常題目）或 next（追問下一題）
+    // dark：突然黑屏，face 為 true 時會出現整張臉
     const scares = {
-      4: { ask: "你現在是一個人在看螢幕嗎？", yes: "那你後面那位，怎麼一直在點頭？", no: "我知道。我數過了，比你以為的多一個。" },
+      4: { ask: "你現在是一個人在看螢幕嗎？", options: [
+        { label: "是，只有我", next: { ask: "那你後面那位，為什麼一直在點頭？", options: [
+          { label: "他在打瞌睡吧", reply: "他沒有眼皮，不會睡。" },
+          { label: "那是我掛的外套", reply: "外套剛剛換了一隻手，扶著你的椅子。" },
+          { label: "請他幫我寫考卷", reply: "他寫好了。姓名欄填的是你的名字，死因還空著。" },
+          { label: "我不敢回頭", reply: "聰明。他最喜歡看人回頭。" }
+        ] } },
+        { label: "不是，旁邊有人", reply: "奇怪，我只數到一個有心跳的。" }
+      ] },
       9: { dark: "只是停電而已。地球的電，我先借走了。" },
-      14: { ask: "你睡著以後，我可以進去坐一下嗎？", yes: "謝謝。其實昨天已經坐過了。", no: "沒關係，門本來就沒鎖。", trap: true },
+      14: { ask: "你睡著以後，我可以進去坐一下嗎？", options: [
+        { label: "可以，記得脫鞋", reply: "我沒有腳。昨天去的時候也沒有。" },
+        { label: "不行，我會鎖門", reply: "我知道。我看著你鎖的，從裡面。" },
+        { label: "先付房租", reply: "付過了。你枕頭下多出來的那顆牙齒，就是押金。" }
+      ] },
       21: { dark: "你剛剛生氣的表情，我錄下來了。", face: true },
-      28: { ask: "你現在聽到的呼吸聲，是你自己的嗎？", yes: "那你先停一下，再聽一次。", no: "噓。它發現你在聽了。" },
+      28: { ask: "你現在聽到的呼吸聲，是你自己的嗎？", options: [
+        { label: "是我的，我鼻塞", reply: "那你先憋氣，再聽一次。" },
+        { label: "是電風扇吧", next: { ask: "可是你電風扇的插頭，在我手上。", options: [
+          { label: "那我開冷氣", reply: "不用了，我正在對著你吹。" },
+          { label: "還給我", reply: "來拿。我在床底下。" }
+        ] } },
+        { label: "我什麼都沒聽到", reply: "噓。它發現你在聽了。" }
+      ] },
       34: { dark: "開始點名。全班四十人，還有體溫的：一人。" },
-      39: { ask: "如果全班只剩你一個是人類，你會發現嗎？", yes: "那你怎麼現在才發現？", no: "很好。繼續寫考卷。", trap: true },
+      39: { ask: "如果全班只剩你一個是人類，你會發現嗎？", options: [
+        { label: "會，我觀察力很好", reply: "那你怎麼沒發現，今天沒有人眨眼？" },
+        { label: "不會，我都在睡覺", reply: "我們就是趁那時候換的。" },
+        { label: "其實我也不是人類", next: { ask: "那你說一下，母艦的通關密語是什麼？", options: [
+          { label: "我完全沒讀但考一百", reply: "歡迎回來。你的任務是繼續裝笨。" },
+          { label: "呃，芝麻開門？", reply: "是人類。名單更新了。" }
+        ] } }
+      ] },
       45: { dark: "謝謝你的負面情緒。我們到了。", face: true }
     };
     const pokeLines = ["別戳，會拉低我的平均。", "你的指紋我收下了。", "你考幾分？算了，我不想知道。", "再戳，我就把你寫進報告。"];
@@ -494,6 +523,7 @@
     let currentQuestionIndex = 0;
     let score = 0;
     let brokenBy = [];
+    let horrorAnswers = []; // 恐怖問題選過的選項，保留到結局：{ at, ask, label }
     let locked = false;
     let horror = null;
     let seenScares = new Set();
@@ -591,6 +621,7 @@
       currentQuestionIndex = 0;
       score = 0;
       brokenBy = [];
+      horrorAnswers = [];
       locked = false;
       seenScares = new Set();
       updateInvasion();
@@ -924,6 +955,8 @@
     function setHorror(scare) {
       horror = scare;
       document.body.classList.toggle("horror", Boolean(scare));
+      $("yesBtn").hidden = $("noBtn").hidden = Boolean(scare);
+      if (!scare) showChoices([]);
       $("comments").hidden = Boolean(scare);
       $("facts").style.visibility = scare ? "hidden" : "";
     }
@@ -933,19 +966,39 @@
       $("question").innerText = scare.ask;
       play($("bubble"), "slide-in");
       tone("sawtooth", 70, 45, 2, 0.12);
+      showChoices(scare.options);
     }
-    function answerHorror(isYes) {
+    // 傳入空陣列會收起選項；離開恐怖問題時由 setHorror 換回「是」和「否」
+    function showChoices(options) {
+      document.querySelectorAll(".choice").forEach(button => button.remove());
+      options.forEach(option => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn choice";
+        button.innerText = option.label;
+        button.onclick = () => choose(option);
+        $("answers").appendChild(button);
+      });
+    }
+    function choose(option) {
       if (locked) return;
-      locked = true;
-      if (!isYes && horror.trap) $("noBtn").innerText = "是";
-      $("question").innerText = isYes ? horror.yes : horror.no;
+      horrorAnswers.push({ at: currentQuestionIndex, ask: horror.ask, label: option.label });
       play(alienBtn, "shake");
+      if (option.next) {
+        showHorrorQuestion(option.next);
+        $("question").focus({ preventScroll: true });
+        return;
+      }
+      locked = true;
+      showChoices([]);
+      $("question").innerText = option.reply;
+      $("question").focus({ preventScroll: true });
+      play($("bubble"), "shake");
       tone("sawtooth", 110, 38, 1.6, 0.14);
       setTimeout(() => {
         locked = false;
-        $("noBtn").innerText = "否";
         loadQuestion();
-      }, 2600);
+      }, 2800);
     }
     // 先全黑，再出現眼睛，最後才能按按鈕離開。刻意不做快速閃爍，避免引發光敏感不適
     function showBlackout(scare) {
@@ -1068,7 +1121,6 @@
     }
     // 外星人代答時只加破防次數，不算進網友的票數
     function handleYes(byAlien) {
-      if (horror) return answerHorror(true);
       if (locked) return;
       const button = $("yesBtn");
       answer(button, () => {
@@ -1091,7 +1143,6 @@
       }, 1000);
     }
     function handleNo(event) {
-      if (horror) return answerHorror(false);
       if (locked) return;
       // detail 為 0 代表用鍵盤按，不逃跑
       if (dodgesLeft > 0 && event.detail !== 0) return dodge();
